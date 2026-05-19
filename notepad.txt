@@ -1,0 +1,1 @@
+{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjIsImlhdCI6MTc3OTIxNTQzOSwiZXhwIjoxNzc5ODIwMjM5fQ.Wvt2FfoxE0KProU07HIgBLjXyPQmqm9SHsw4dvkxKRI","userId":2}

@@ -18,12 +18,17 @@ export async function POST(req) {
       );
     }
     const user = result.rows[0];
-    if (user.IS_ACTIVE !== "Y") {
+
+    // In development, allow login even if not activated (for testing)
+    // In production, enforce active check
+    const isDev = process.env.NODE_ENV === "development";
+    if (!isDev && user.IS_ACTIVE !== "Y") {
       return NextResponse.json(
         { error: "Email not verified or account deactivated" },
         { status: 401 },
       );
     }
+
     const valid = await comparePassword(password, user.PASSWORD_HASH);
     if (!valid) {
       return NextResponse.json(
@@ -31,6 +36,7 @@ export async function POST(req) {
         { status: 401 },
       );
     }
+
     // Update last_login
     await conn.execute(
       `UPDATE USERS SET last_login = CURRENT_TIMESTAMP WHERE user_id = :userId`,

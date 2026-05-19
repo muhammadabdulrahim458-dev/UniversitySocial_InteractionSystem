@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { getConnection } from "@/lib/db";
-import { getUserFromRequest } from "@/lib/auth";
+import { getConnection } from "@/app/lib/db";
+import { getUserFromRequest } from "@/app/lib/auth";
+import oracledb from "oracledb";
 
 export async function GET(req) {
   const user = await getUserFromRequest(req);
@@ -14,34 +15,65 @@ export async function GET(req) {
   let conn;
   try {
     conn = await getConnection();
-    const result = await conn.execute(
-      `SELECT p.*, u.full_name, u.profile_pic_url
-       FROM POSTS p
-       JOIN USERS u ON p.author_id = u.user_id
-       WHERE p.is_deleted = 'N'
-         AND u.is_active = 'Y'
-         AND NOT EXISTS (
-           SELECT 1 FROM BLOCKED_USERS b WHERE (b.blocker_id = :userId AND b.blocked_id = u.user_id)
-           UNION
-           SELECT 1 FROM MUTED_USERS m WHERE (m.muter_id = :userId AND m.muted_id = u.user_id)
-         )
-         AND (
-           EXISTS (SELECT 1 FROM FOLLOWS f WHERE f.follower_id = :userId AND f.followee_id = u.user_id AND f.status = 'ACCEPTED')
-           OR
-           EXISTS (SELECT 1 FROM USER_PRIVACY_SETTINGS ups WHERE ups.user_id = u.user_id AND ups.profile_visibility = 'PUBLIC')
-         )
-         ${cursor ? "AND p.post_id < :cursor" : ""}
-       ORDER BY p.created_at DESC
-       FETCH FIRST :limit ROWS ONLY`,
-      {
-        userId: user.USER_ID,
-        cursor: cursor ? parseInt(cursor) : null,
-        limit: limit,
-      },
-    );
-    const posts = result.rows;
+
+    // Base SQL (without cursor clause)
+    let sql = `
+      SELECT p.*, u.full_name, u.profile_pic_url
+      FROM POSTS p
+      JOIN USERS u ON p.author_id = u.user_id
+      WHERE p.is_deleted = 'N'
+        AND u.is_active = 'Y'
+        AND NOT EXISTS (
+          SELECT 1 FROM BLOCKED_USERS b WHERE b.blocker_id = :userId AND b.blocked_id = u.user_id
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM MUTED_USERS m WHERE m.muter_id = :userId AND m.muted_id = u.user_id
+        )
+        AND (
+          EXISTS (
+            SELECT 1 FROM FOLLOWS f
+            WHERE f.follower_id = :userId AND f.followee_id = u.user_id AND f.status = 'ACCEPTED'
+          )
+          OR EXISTS (
+            SELECT 1 FROM USER_PRIVACY_SETTINGS ups
+            WHERE ups.user_id = u.user_id AND ups.profile_visibility = 'PUBLIC'
+          )
+        )
+    `;
+
+    // Bind parameters object
+    const binds = {
+      userId: user.USER_ID,
+    };
+
+    // Add cursor pagination if provided
+    if (cursor) {
+      sql += ` AND p.post_id < :cursor`;
+      binds.cursor = parseInt(cursor);
+    }
+
+    // Add ordering and limit
+    sql += ` ORDER BY p.created_at DESC FETCH FIRST :limit ROWS ONLY`;
+    binds.limit = limit;
+
+    const result = await conn.execute(sql, binds);
+
+    // const posts = result.rows;
+    // After fetching result, process rows:
+    const posts = result.rows.map((row) => {
+      // If content is a LOB object, convert to string
+      if (
+        row.CONTENT &&
+        typeof row.CONTENT === "object" &&
+        row.CONTENT.getData
+      ) {
+        row.CONTENT = row.CONTENT.getData(); // synchronous for small CLOBs
+      }
+      return row;
+    });
     const nextCursor =
       posts.length === limit ? posts[posts.length - 1].POST_ID : null;
+
     return NextResponse.json({ posts, nextCursor });
   } finally {
     if (conn) await conn.close();

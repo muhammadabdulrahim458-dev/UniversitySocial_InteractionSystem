@@ -1,3 +1,4 @@
+// lib/db.js
 import oracledb from "oracledb";
 
 oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
@@ -13,6 +14,7 @@ export async function getConnection() {
       poolMin: 2,
       poolMax: 10,
       poolIncrement: 1,
+      fetchAsString: ["CLOB"], // 👈 This converts CLOBs to strings automatically
     });
   }
   return pool.getConnection();
