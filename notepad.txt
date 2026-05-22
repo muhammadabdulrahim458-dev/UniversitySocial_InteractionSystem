@@ -1,1 +1,35 @@
 {"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjIsImlhdCI6MTc3OTIxNTQzOSwiZXhwIjoxNzc5ODIwMjM5fQ.Wvt2FfoxE0KProU07HIgBLjXyPQmqm9SHsw4dvkxKRI","userId":2}
+
+
+{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjIxLCJpYXQiOjE3Nzk0NDc0MTIsImV4cCI6MTc4MDA1MjIxMn0.1019fnGIT2Qsunk2UbabXWUQ6NF9WBUEm6kOw_ru5Vc","userId":21}
+
+
+==================================================================
+==============super admin (me) details ========================
+==============================================================
+super admin password=@bdulr@him@dmin123
+hash_password=$2a$12$55G2L6dueGVibMqzJZ9OS.nQhIxhar2iv9HXxtHrbelPZPnKCjKYG
+
+INSERT INTO USERS ( email,
+  password_hash,
+  full_name,
+  dept_id,
+  role,
+  is_active ) VALUES ('admin@university.edu','$2a$12$55g2l6duegvibmqzjz9os.nqhixhar2iv9hxxthrbelpzpnkcjkyg','Super Admin', 1, 'admin', 'Y')
+
+
+
+PS D:\DBS\uni social interaction system\my-app> node .\scripts\reset-admin-password.js
+◇ injected env (9) from .env.local // tip: ⌘ override existing { override: true }
+ORACLE_USER: usis
+ORACLE_DSN: localhost:1521/ORCLPDB
+New hash: $2b$10$agCs8H3QqFJnErWs8qwbxur4zs/xpqEaPndtBD6YPBlsiMvhXoss.
+✅ Updated password for admin@university.edu. Rows affected: 1
+PS D:\DBS\uni social interaction system\my-app> 
+
+{"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjQxLCJpYXQiOjE3Nzk0NzE0NDcsImV4cCI6MTc4MDA3NjI0N30._DUSjzMg26g4zno7lBsyaVuLjGQRzoGDP-W1mWjcXvI","userId":41}
+
+
+
+==========================================================================
+==========================================================================

@@ -18,6 +18,14 @@ export async function POST(req) {
     );
   }
 
+  // Prevent users from registering as admin
+  if (role === "admin") {
+    return NextResponse.json(
+      { error: "Admin role cannot be self‑assigned" },
+      { status: 403 },
+    );
+  }
+
   const hashed = await hashPassword(password);
   let conn;
   try {

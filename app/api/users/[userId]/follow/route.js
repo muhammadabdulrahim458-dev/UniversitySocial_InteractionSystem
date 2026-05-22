@@ -1,12 +1,29 @@
 import { NextResponse } from "next/server";
-import { getConnection } from "@/lib/db";
-import { getUserFromRequest } from "@/lib/auth";
+import { getConnection } from "@/app/lib/db";
+import { getUserFromRequest } from "@/app/lib/auth";
+
+// Helper to safely get and parse userId from the params Promise
+async function getUserId(params) {
+  const resolvedParams = await params;
+  const userId = parseInt(resolvedParams.userId, 10);
+  if (isNaN(userId)) {
+    throw new Error("Invalid user ID");
+  }
+  return userId;
+}
 
 export async function POST(req, { params }) {
   const currentUser = await getUserFromRequest(req);
   if (!currentUser)
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const targetId = parseInt(params.userId);
+
+  let targetId;
+  try {
+    targetId = await getUserId(params);
+  } catch (error) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+
   if (currentUser.USER_ID === targetId) {
     return NextResponse.json(
       { error: "Cannot follow yourself" },
@@ -27,13 +44,18 @@ export async function POST(req, { params }) {
         { status: 409 },
       );
     }
-    // The trigger trg_follow_privacy will set status based on target's privacy
     await conn.execute(
       `INSERT INTO FOLLOWS (follower_id, followee_id) VALUES (:fid, :tid)`,
       [currentUser.USER_ID, targetId],
     );
     await conn.commit();
     return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    return NextResponse.json(
+      { error: "Failed to follow user" },
+      { status: 500 },
+    );
   } finally {
     if (conn) await conn.close();
   }
