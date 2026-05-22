@@ -4,6 +4,13 @@
 {"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjIxLCJpYXQiOjE3Nzk0NDc0MTIsImV4cCI6MTc4MDA1MjIxMn0.1019fnGIT2Qsunk2UbabXWUQ6NF9WBUEm6kOw_ru5Vc","userId":21}
 
 
+==== for  testing apis
+
+Authorization  Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjIxLCJpYXQiOjE3Nzk0NDc0MTIsImV4cCI6MTc4MDA1MjIxMn0.1019fnGIT2Qsunk2UbabXWUQ6NF9WBUEm6kOw_ru5Vc
+
+===================================================
+
+
 ==================================================================
 ==============super admin (me) details ========================
 ==============================================================

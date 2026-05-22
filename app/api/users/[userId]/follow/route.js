@@ -60,3 +60,29 @@ export async function POST(req, { params }) {
     if (conn) await conn.close();
   }
 }
+
+
+// Add this alongside the existing POST
+export async function DELETE(req, { params }) {
+  const currentUser = await getUserFromRequest(req);
+  if (!currentUser) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { userId: rawTargetId } = await params;
+  const targetId = parseInt(rawTargetId, 10);
+  if (isNaN(targetId)) {
+    return NextResponse.json({ error: "Invalid user ID" }, { status: 400 });
+  }
+
+  let conn;
+  try {
+    conn = await getConnection();
+    await conn.execute(
+      `DELETE FROM FOLLOWS WHERE follower_id = :followerIdVal AND followee_id = :followeeIdVal`,
+      [currentUser.USER_ID, targetId]
+    );
+    await conn.commit();
+    return NextResponse.json({ success: true });
+  } finally {
+    if (conn) await conn.close();
+  }
+}
