@@ -29,14 +29,22 @@ export function SmartFeed() {
 
         const mapped = (data.posts || []).map((post) => ({
           id: post.POST_ID,
-          type: post.POST_TYPE || "General",
-          author: safeText(post.FULL_NAME) || "Anonymous",
+          type: post.POST_TYPE,
           content: safeText(post.CONTENT),
-          likes: post.LIKE_COUNT || 0,
-          comments: post.COMMENT_COUNT || 0,
+          author: post.FULL_NAME,
           timestamp: post.CREATED_AT,
-          user_liked: post.user_liked || false,
-          media: post.MEDIA || []
+          likes: post.LIKE_COUNT,
+          comments: post.COMMENT_COUNT,
+          user_liked: post.user_liked,
+          media: post.MEDIA,
+          title: post.TITLE,
+          semester: post.SEMESTER,
+          deadline: post.DEADLINE,
+          urgent: post.URGENT,
+          eventDate: post.EVENT_DATE,
+          location: post.LOCATION,
+          pollQuestion: post.POLL_QUESTION,
+          pollOptions: post.POLL_OPTIONS,
         }));
         setPosts(mapped);
       } catch (err) {
