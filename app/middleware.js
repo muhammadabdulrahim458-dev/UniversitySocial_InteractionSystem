@@ -8,6 +8,12 @@ export function middleware(request) {
     return NextResponse.next();
   }
 
+  // Public routes (no auth needed)
+  const publicPages = ["/", "/login", "/register", "/api/auth"];
+  if (publicPages.some((page) => pathname.startsWith(page))) {
+    return NextResponse.next();
+  }
+
   const authHeader = request.headers.get("authorization");
   if (!authHeader?.startsWith("Bearer ")) {
     return new NextResponse("Unauthorized", { status: 401 });
