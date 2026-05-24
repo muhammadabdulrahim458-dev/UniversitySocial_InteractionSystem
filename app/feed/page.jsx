@@ -15,6 +15,12 @@ import { FeedTabs } from "@/components/feed/FeedTabs";
 export default function FeedPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const handlePostCreated = () => {
+    setRefreshKey((prev) => prev + 1);
+  };
+
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -36,9 +42,11 @@ export default function FeedPage() {
         <LeftSidebar />
         <main className="flex-1 max-w-2xl mx-auto px-4 py-6 space-y-6">
           {/* <StoriesCarousel /> */}
-          <CreatePost />
+          {/* <CreatePost /> */}
+          <CreatePost onPostCreated={handlePostCreated} />
           <FeedTabs />
-          <SmartFeed />
+          <SmartFeed refreshKey={refreshKey} />
+          {/* <SmartFeed /> */}
         </main>
         <RightSidebar />
       </div>

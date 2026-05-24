@@ -1,80 +1,85 @@
 "use client";
 import { useState } from "react";
-import { Heart, MessageCircle, Share2, Bookmark } from "lucide-react";
-import { motion } from "framer-motion";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Heart, MessageCircle, FileText } from "lucide-react";
+import Image from "next/image"; // ✅ This is the Next.js Image component
 
-export function GeneralPostCard({ data }) {
-  const [liked, setLiked] = useState(false);
-  const [likes, setLikes] = useState(data.likes || 0);
+export function GeneralPostCard({ data, onLike }) {
+  const [liked, setLiked] = useState(data.user_liked);
+  const [likes, setLikes] = useState(data.likes);
 
   const handleLike = () => {
+    onLike(data.id, liked);
     setLiked(!liked);
     setLikes((prev) => (liked ? prev - 1 : prev + 1));
   };
 
+  const imageMedia = data.media?.find((m) => m.type === "image");
+  const pdfMedia = data.media?.find((m) => m.type === "pdf");
+  const videoMedia = data.media?.find((m) => m.type === "video");
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -2 }}
-      transition={{ type: "spring", stiffness: 400 }}
-      className="bg-white/5 backdrop-blur-xl rounded-3xl border border-white/10 p-5 space-y-4"
-    >
+    <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-5 space-y-3">
       <div className="flex items-start gap-3">
-        <Avatar>
-          <AvatarImage src="/avatar.jpg" />
-          <AvatarFallback>{data.author?.[0] || "U"}</AvatarFallback>
-        </Avatar>
         <div className="flex-1">
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="font-semibold">{data.author || "UniSphere User"}</p>
-              <p className="text-xs text-white/50">
-                {new Date(data.timestamp).toLocaleString()}
-              </p>
-            </div>
-            <span className="text-xs bg-white/10 px-2 py-1 rounded-full">
-              General
-            </span>
+          <div className="flex justify-between">
+            <p className="font-semibold">{data.author}</p>
+            <p className="text-xs text-white/50">
+              {new Date(data.timestamp).toLocaleString()}
+            </p>
           </div>
-          <p className="mt-2 text-white/90">{data.content}</p>
-          {data.image && (
-            <div className="mt-3 rounded-2xl overflow-hidden">
-              <img
-                src={data.image}
-                alt="post"
-                className="w-full object-cover"
-              />
-            </div>
-          )}
+          <p className="mt-2 text-white/90 whitespace-pre-wrap">
+            {data.content}
+          </p>
         </div>
       </div>
-      <div className="flex justify-between pt-2">
-        <Button
-          variant="ghost"
-          size="sm"
+
+      {imageMedia && (
+        <div className="relative w-full h-64 rounded-xl overflow-hidden mt-3">
+          <Image
+            src={imageMedia.url}
+            alt="Post image"
+            fill
+            className="object-cover"
+            sizes="(max-width: 768px) 100vw, 50vw"
+          />
+        </div>
+      )}
+
+      {pdfMedia && (
+        <a
+          href={pdfMedia.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 mt-2 text-blue-400 hover:underline"
+        >
+          <FileText size={16} /> View PDF
+        </a>
+      )}
+
+      {videoMedia && (
+        <video
+          src={videoMedia.url}
+          controls
+          className="w-full rounded-xl mt-3"
+        />
+      )}
+
+      <div className="flex gap-4 pt-2">
+        <button
           onClick={handleLike}
-          className="gap-1"
+          className="flex items-center gap-1 text-white/70 hover:text-red-500"
         >
           <Heart
             size={18}
             className={liked ? "fill-red-500 text-red-500" : ""}
           />
           <span>{likes}</span>
-        </Button>
-        <Button variant="ghost" size="sm" className="gap-1">
+        </button>
+        <button className="flex items-center gap-1">
           <MessageCircle size={18} />
-          <span>{data.comments || 0}</span>
-        </Button>
-        <Button variant="ghost" size="sm">
-          <Bookmark size={18} />
-        </Button>
-        <Button variant="ghost" size="sm">
-          <Share2 size={18} />
-        </Button>
+          <span>{data.comments}</span>
+        </button>
       </div>
-    </motion.div>
+    </div>
   );
 }

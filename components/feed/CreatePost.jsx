@@ -79,8 +79,7 @@ export function CreatePost({ onPostCreated }) {
 
     setLoading(true);
     try {
-      // Replace mock with real API call when ready
-      console.log("Post data:", {
+      await api.createPost({
         content,
         postType,
         mediaUrl:
@@ -88,12 +87,11 @@ export function CreatePost({ onPostCreated }) {
             ? mediaUrl
             : null,
       });
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      toast.success("Post created (mock)");
+      toast.success("Post created!");
       setOpen(false);
       setContent("");
       setMediaUrl(null);
-      if (onPostCreated) onPostCreated();
+      if (onPostCreated) onPostCreated(); // callback to refresh feed
     } catch (err) {
       toast.error(err.message || "Failed to create post");
     } finally {

@@ -37,7 +37,14 @@ export function MediaUploader({ onUpload, onRemove, value, disabled }) {
   if (value) {
     return (
       <div className="relative w-full h-48 rounded-lg overflow-hidden">
-        <Image src={value} alt="Uploaded media" fill className="object-cover" />
+        {/* <Image src={value} alt="Uploaded media" fill className="object-cover" /> */}
+        <Image
+          src={value}
+          alt="Uploaded media"
+          fill
+          sizes="(max-width: 768px) 100vw, 50vw"
+          className="object-cover"
+        />
         <button
           type="button"
           onClick={onRemove}
