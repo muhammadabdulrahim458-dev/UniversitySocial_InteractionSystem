@@ -5,19 +5,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   FaPlus,
   FaImage,
-  FaFileAlt,
   FaCalendarAlt,
   FaBookOpen,
   FaQuestionCircle,
   FaChartBar,
   FaBullhorn,
   FaTimes,
-  FaUpload,
   FaTag,
-  FaHeart,
-  FaComment,
-  FaSave,
-  FaShareAlt,
 } from "react-icons/fa";
 import { IoMdClose } from "react-icons/io";
 import { Button } from "@/components/ui/button";
@@ -31,7 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogDescription
+  DialogDescription,
 } from "@/components/ui/dialog";
 import {
   Select,
@@ -69,15 +63,6 @@ const postTypes = [
   { value: "Poll", icon: FaChartBar, label: "Poll", color: "green" },
 ];
 
-const colorStyles = {
-  slate: "border-slate-500/30 bg-slate-500/10 text-slate-400",
-  blue: "border-blue-500/30 bg-blue-500/10 text-blue-400",
-  red: "border-red-500/30 bg-red-500/10 text-red-400",
-  purple: "border-purple-500/30 bg-purple-500/10 text-purple-400",
-  amber: "border-amber-500/30 bg-amber-500/10 text-amber-400",
-  green: "border-green-500/30 bg-green-500/10 text-green-400",
-};
-
 export function CreatePost({ onPostCreated }) {
   const [open, setOpen] = useState(false);
   const [postType, setPostType] = useState("General");
@@ -92,10 +77,18 @@ export function CreatePost({ onPostCreated }) {
     location: "",
     question: "",
     options: ["", ""],
-    mediaUrl: null,
   });
   const [loading, setLoading] = useState(false);
   const [tagInput, setTagInput] = useState("");
+  const [media, setMedia] = useState(null); // { url, type }
+
+  const handleMediaUpload = (mediaObj) => {
+    setMedia(mediaObj);
+  };
+
+  const handleMediaRemove = () => {
+    setMedia(null);
+  };
 
   const handleChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -147,7 +140,8 @@ export function CreatePost({ onPostCreated }) {
       let payload = {
         postType,
         content: formData.content,
-        mediaUrl: formData.mediaUrl,
+        mediaUrl: media?.url || null,
+        mediaType: media?.type || null,
       };
       if (postType === "Study Material") {
         payload = {
@@ -208,12 +202,11 @@ export function CreatePost({ onPostCreated }) {
       location: "",
       question: "",
       options: ["", ""],
-      mediaUrl: null,
     });
     setTagInput("");
+    setMedia(null);
   };
 
-  const currentType = postTypes.find((t) => t.value === postType);
   const supportsMedia =
     postType === "General" ||
     postType === "Study Material" ||
@@ -240,7 +233,6 @@ export function CreatePost({ onPostCreated }) {
       <DialogContent className="bg-black/90 backdrop-blur-xl border-white/10 text-white sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create a new post</DialogTitle>
-
           <DialogDescription>
             Share updates, study material, events, and discussions.
           </DialogDescription>
@@ -463,9 +455,9 @@ export function CreatePost({ onPostCreated }) {
                 <div className="space-y-2">
                   <Label>Media (optional)</Label>
                   <MediaUploader
-                    value={formData.mediaUrl}
-                    onUpload={(url) => handleChange("mediaUrl", url)}
-                    onRemove={() => handleChange("mediaUrl", null)}
+                    value={media?.url}
+                    onUpload={handleMediaUpload}
+                    onRemove={handleMediaRemove}
                     disabled={loading}
                   />
                 </div>

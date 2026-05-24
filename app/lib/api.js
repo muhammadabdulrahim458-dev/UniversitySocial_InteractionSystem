@@ -85,4 +85,13 @@ export const api = {
   // Reports
   reportContent: (data) =>
     fetchWithAuth("/reports", { method: "POST", body: JSON.stringify(data) }),
+
+  getComments: (postId) => fetchWithAuth(`/posts/${postId}/comments`),
+  createComment: (postId, content, parentCommentId = null) =>
+    fetchWithAuth(`/posts/${postId}/comments`, {
+      method: "POST",
+      body: JSON.stringify({ content, parentCommentId }),
+    }),
+  deleteComment: (commentId) =>
+    fetchWithAuth(`/comments/${commentId}`, { method: "DELETE" }),
 };

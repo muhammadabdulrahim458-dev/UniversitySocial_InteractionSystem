@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { getConnection } from "@/app/lib/db";
 import { getUserFromRequest } from "@/app/lib/auth";
-import oracledb from 'oracledb';
+import oracledb from "oracledb";
 
 export async function GET(req, { params }) {
   const user = await getUserFromRequest(req);
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { postId: rawPostId } = await params;
   const postId = parseInt(rawPostId, 10);
@@ -16,19 +17,27 @@ export async function GET(req, { params }) {
   let conn;
   try {
     conn = await getConnection();
-    // Get top-level comments (parent_comment_id IS NULL) with user info
     const result = await conn.execute(
-      `SELECT c.comment_id, c.user_id, u.full_name, u.profile_pic_url,
-              c.content, c.created_at, c.updated_at,
-              (SELECT COUNT(*) FROM COMMENTS WHERE parent_comment_id = c.comment_id) AS reply_count
+      `SELECT c.comment_id, c.user_id, c.content, c.created_at, c.updated_at, c.parent_comment_id,
+              u.full_name, u.profile_pic_url
        FROM COMMENTS c
        JOIN USERS u ON c.user_id = u.user_id
-       WHERE c.post_id = :postIdVal AND c.parent_comment_id IS NULL AND c.is_deleted = 'N'
-       ORDER BY c.created_at DESC
-       FETCH FIRST 50 ROWS ONLY`,
-      { postIdVal: postId }
+       WHERE c.post_id = :postId AND c.is_deleted = 'N'
+       ORDER BY c.created_at ASC`,
+      [postId],
     );
-    return NextResponse.json(result.rows);
+    const rows = result.rows || [];
+    const comments = rows.map((row) => ({
+      COMMENT_ID: row.COMMENT_ID,
+      USER_ID: row.USER_ID,
+      CONTENT: row.CONTENT,
+      CREATED_AT: row.CREATED_AT,
+      UPDATED_AT: row.UPDATED_AT,
+      PARENT_COMMENT_ID: row.PARENT_COMMENT_ID, // ✅ important
+      FULL_NAME: row.FULL_NAME,
+      PROFILE_PIC_URL: row.PROFILE_PIC_URL,
+    }));
+    return NextResponse.json(comments);
   } finally {
     if (conn) await conn.close();
   }
@@ -36,7 +45,8 @@ export async function GET(req, { params }) {
 
 export async function POST(req, { params }) {
   const user = await getUserFromRequest(req);
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { postId: rawPostId } = await params;
   const postId = parseInt(rawPostId, 10);
@@ -46,32 +56,29 @@ export async function POST(req, { params }) {
 
   const { content, parentCommentId } = await req.json();
   if (!content || content.trim() === "") {
-    return NextResponse.json({ error: "Comment content cannot be empty" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Comment content cannot be empty" },
+      { status: 400 },
+    );
   }
 
   let conn;
   try {
     conn = await getConnection();
     const result = await conn.execute(
-      `INSERT INTO COMMENTS (user_id, post_id, parent_comment_id, content)
-       VALUES (:userIdVal, :postIdVal, :parentVal, :contentVal)
-       RETURNING comment_id INTO :commentIdVal`,
+      `INSERT INTO COMMENTS (user_id, post_id, content, parent_comment_id)
+       VALUES (:userId, :postId, :content, :parentId)
+       RETURNING comment_id INTO :commentId`,
       {
-        userIdVal: user.USER_ID,
-        postIdVal: postId,
-        parentVal: parentCommentId || null,
-        contentVal: content,
-        commentIdVal: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER }
-      }
+        userId: user.USER_ID,
+        postId,
+        content,
+        parentId: parentCommentId || null,
+        commentId: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+      },
     );
-    const commentId = result.outBinds.commentIdVal[0];
+    const commentId = result.outBinds.commentId[0];
     await conn.commit();
-
-    // Notify post author (unless it's the same user)
-    // if (user.USER_ID !== commentAuthor) { ... } // For brevity, you can add notification logic later
-
-    
-
     return NextResponse.json({ success: true, commentId });
   } finally {
     if (conn) await conn.close();

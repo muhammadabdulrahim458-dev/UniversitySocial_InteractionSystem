@@ -24,7 +24,8 @@ export function MediaUploader({ onUpload, onRemove, value, disabled }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Upload failed");
-      onUpload(data.url);
+      // Pass both URL and type to parent
+      onUpload({ url: data.url, type: data.type });
       toast.success("Uploaded successfully");
     } catch (err) {
       toast.error(err.message);
@@ -35,14 +36,15 @@ export function MediaUploader({ onUpload, onRemove, value, disabled }) {
   };
 
   if (value) {
+    // If value is an object with url and type? We'll assume it's a URL string for backward compatibility.
+    // But we'll handle both.
+    const imageUrl = typeof value === "string" ? value : value.url;
     return (
       <div className="relative w-full h-48 rounded-lg overflow-hidden">
-        {/* <Image src={value} alt="Uploaded media" fill className="object-cover" /> */}
         <Image
-          src={value}
+          src={imageUrl}
           alt="Uploaded media"
           fill
-          sizes="(max-width: 768px) 100vw, 50vw"
           className="object-cover"
         />
         <button
