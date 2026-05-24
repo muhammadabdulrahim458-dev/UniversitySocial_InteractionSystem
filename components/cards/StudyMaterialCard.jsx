@@ -1,111 +1,76 @@
 "use client";
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { CommentSection } from "@/components/comments/CommentSection";
 import {
-  Download,
-  Bookmark,
-  Heart,
-  MessageCircle,
-  Share2,
-  FileText,
-} from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+  PostHeader,
+  PostContent,
+  PostPdf,
+  PostActions,
+} from "@/components/posts";
 import { Badge } from "@/components/ui/badge";
 
-export function StudyMaterialCard({ data }) {
-  const [liked, setLiked] = useState(false);
-  const [likes, setLikes] = useState(data.likes || 0);
-  const [saved, setSaved] = useState(false);
+export function StudyMaterialCard({ data, onLike }) {
+  const [liked, setLiked] = useState(data.user_liked);
+  const [likes, setLikes] = useState(data.likes);
+  const [showComments, setShowComments] = useState(false);
+  const [localCommentCount, setLocalCommentCount] = useState(data.comments);
 
   const handleLike = () => {
+    onLike(data.id, liked);
     setLiked(!liked);
     setLikes((prev) => (liked ? prev - 1 : prev + 1));
   };
 
+  const handleCommentAdded = () => {
+    setLocalCommentCount((prev) => prev + 1);
+  };
+
+  const pdfMedia = data.media?.find((m) => m.type === "pdf");
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -2 }}
-      transition={{ type: "spring", stiffness: 400 }}
-      className="bg-white/5 backdrop-blur-xl rounded-3xl border border-blue-500/30 p-5 space-y-4 shadow-lg shadow-blue-500/10"
-    >
-      <div className="flex items-start justify-between">
-        <div className="flex items-start gap-3">
-          <Avatar>
-            <AvatarImage src="/avatar.jpg" />
-            <AvatarFallback>{data.author?.[0] || "U"}</AvatarFallback>
-          </Avatar>
-          <div>
-            <p className="font-semibold text-blue-400">
-              {data.author || "UniSphere User"}
-            </p>
-            <div className="flex flex-wrap gap-1 mt-1">
-              {data.tags?.map((tag) => (
-                <Badge
-                  key={tag}
-                  variant="outline"
-                  className="text-xs bg-blue-500/10 text-blue-400 border-blue-500/30"
-                >
-                  {tag}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        </div>
-        <Badge className="bg-blue-500/20 text-blue-400 border-blue-500/30">
-          Semester {data.semester}
-        </Badge>
-      </div>
+    <div className="rounded-3xl border bg-background/60 backdrop-blur-xl shadow-sm overflow-hidden transition-all hover:shadow-md">
+      <PostHeader
+        author={data.author}
+        avatar={data.avatar}
+        timestamp={data.timestamp}
+      />
 
-      <div className="space-y-3">
-        <h3 className="text-xl font-semibold">{data.title}</h3>
-        <div className="flex items-center gap-2 text-sm text-white/50">
-          <FileText size={14} />
-          <span>PDF Document</span>
-        </div>
-        <div className="bg-blue-500/5 rounded-2xl p-4 border border-blue-500/20">
-          <p className="text-white/60 text-sm">
-            Preview: Database normalization concepts explained with examples...
-          </p>
+      {/* Study Material extra fields */}
+      <div className="px-5 pb-2">
+        <h3 className="text-lg font-semibold">{data.title}</h3>
+        <div className="flex flex-wrap gap-2 mt-2">
+          <Badge variant="secondary">Semester {data.semester}</Badge>
+          {data.tags?.map((tag) => (
+            <Badge key={tag} variant="outline">
+              #{tag}
+            </Badge>
+          ))}
         </div>
       </div>
 
-      <div className="flex justify-between pt-2">
-        <div className="flex gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleLike}
-            className="gap-1"
-          >
-            <Heart
-              size={18}
-              className={liked ? "fill-red-500 text-red-500" : ""}
-            />
-            <span>{likes}</span>
-          </Button>
-          <Button variant="ghost" size="sm" className="gap-1">
-            <MessageCircle size={18} />
-            <span>{data.comments || 0}</span>
-          </Button>
+      <PostContent>{data.content}</PostContent>
+
+      {pdfMedia && <PostPdf url={pdfMedia.url} name={pdfMedia.name} />}
+
+      <PostActions
+        likes={likes}
+        liked={liked}
+        onLike={handleLike}
+        commentCount={localCommentCount}
+        onCommentClick={() => setShowComments(!showComments)}
+        onBookmark={() => {}}
+      />
+
+      {showComments && (
+        <div className="border-t px-5 py-4">
+          <CommentSection
+            postId={data.id}
+            commentCount={localCommentCount}
+            onCommentAdded={handleCommentAdded}
+            onClose={() => setShowComments(false)}
+          />
         </div>
-        <div className="flex gap-1">
-          <Button variant="ghost" size="sm" onClick={() => setSaved(!saved)}>
-            <Bookmark
-              size={18}
-              className={saved ? "fill-blue-500 text-blue-500" : ""}
-            />
-          </Button>
-          <Button variant="ghost" size="sm">
-            <Download size={18} />
-          </Button>
-          <Button variant="ghost" size="sm">
-            <Share2 size={18} />
-          </Button>
-        </div>
-      </div>
-    </motion.div>
+      )}
+    </div>
   );
 }

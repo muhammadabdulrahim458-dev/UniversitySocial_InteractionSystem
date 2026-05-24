@@ -341,6 +341,7 @@ export function CreatePost({ onPostCreated }) {
                       </SelectContent>
                     </Select>
                   </div>
+
                   <div className="space-y-2">
                     <Label>Tags</Label>
                     <div className="flex gap-2">
@@ -357,12 +358,21 @@ export function CreatePost({ onPostCreated }) {
                     </div>
                     <div className="flex flex-wrap gap-2 mt-2">
                       {formData.tags.map((tag) => (
-                        <Badge key={tag} variant="secondary" className="gap-1">
-                          <FaTag size={10} /> {tag}
-                          <IoMdClose
-                            className="cursor-pointer"
+                        <Badge
+                          key={tag}
+                          variant="secondary"
+                          className="gap-1 pr-1"
+                        >
+                          <FaTag size={10} />
+                          {tag}
+                          <button
+                            type="button"
                             onClick={() => removeTag(tag)}
-                          />
+                            className="ml-1 rounded-full hover:bg-muted p-0.5 transition-colors"
+                            aria-label={`Remove tag ${tag}`}
+                          >
+                            <IoMdClose size={12} />
+                          </button>
                         </Badge>
                       ))}
                     </div>

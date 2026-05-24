@@ -1,65 +1,102 @@
 "use client";
-import { motion } from "framer-motion";
-import { Megaphone, Calendar, Bell, Flag } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useState } from "react";
+import { CommentSection } from "@/components/comments/CommentSection";
+import {
+  PostHeader,
+  PostContent,
+  PostImage,
+  PostVideo,
+  PostPdf,
+  PostActions,
+} from "@/components/posts";
 import { Badge } from "@/components/ui/badge";
 
-export function AnnouncementCard({ data }) {
+export function AnnouncementCard({ data, onLike }) {
+  const [liked, setLiked] = useState(data.user_liked);
+  const [likes, setLikes] = useState(data.likes);
+  const [showComments, setShowComments] = useState(false);
+  const [localCommentCount, setLocalCommentCount] = useState(data.comments);
+
+  const handleLike = () => {
+    onLike(data.id, liked);
+    setLiked(!liked);
+    setLikes((prev) => (liked ? prev - 1 : prev + 1));
+  };
+
+  const handleCommentAdded = () => {
+    setLocalCommentCount((prev) => prev + 1);
+  };
+
+  const imageMedia = data.media?.find((m) => m.type === "image");
+  const videoMedia = data.media?.find((m) => m.type === "video");
+  const pdfMedia = data.media?.find((m) => m.type === "pdf");
+
+  const isUrgent = data.urgent;
+  const hasDeadline = data.deadline;
+
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -2 }}
-      transition={{ type: "spring", stiffness: 400 }}
-      className="bg-white/5 backdrop-blur-xl rounded-3xl border border-red-500/40 p-5 space-y-4 shadow-lg shadow-red-500/10 relative overflow-hidden"
+    <div
+      className={`rounded-3xl border shadow-sm overflow-hidden transition-all hover:shadow-md ${
+        isUrgent
+          ? "border-destructive bg-destructive/5 backdrop-blur-xl"
+          : "bg-background/60 backdrop-blur-xl"
+      }`}
     >
-      <div className="absolute top-0 right-0 w-32 h-32 bg-red-500/10 rounded-full blur-3xl" />
-      <div className="flex items-start justify-between">
-        <div className="flex items-start gap-3">
-          <Avatar>
-            <AvatarImage src="/avatar.jpg" />
-            <AvatarFallback>AD</AvatarFallback>
-          </Avatar>
-          <div>
-            <p className="font-semibold text-red-400 flex items-center gap-2">
-              <Megaphone size={16} /> Official Announcement
-            </p>
-            <p className="text-xs text-white/50">
-              {data.author || "University Admin"}
-            </p>
-          </div>
+      <PostHeader
+        author={data.author}
+        avatar={data.avatar}
+        timestamp={data.timestamp}
+      />
+
+      {/* Announcement extra fields */}
+      <div className="px-5 pb-2 space-y-2">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <h3 className="text-lg font-semibold">{data.title}</h3>
+          {isUrgent && (
+            <Badge
+              variant="destructive"
+              className="shadow-[0_0_8px_hsl(var(--destructive))] animate-pulse"
+            >
+              URGENT
+            </Badge>
+          )}
         </div>
-        {data.urgent && (
-          <Badge className="bg-red-500/20 text-red-400 border-red-500/30 animate-pulse">
-            URGENT
-          </Badge>
+        {hasDeadline && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span className="font-medium">Deadline:</span>
+            <span>{new Date(data.deadline).toLocaleDateString()}</span>
+          </div>
         )}
       </div>
 
-      <div>
-        <h3 className="text-xl font-semibold mb-2">{data.title}</h3>
-        <p className="text-white/70 leading-relaxed">{data.content}</p>
-      </div>
+      <PostContent>{data.content}</PostContent>
 
-      <div className="flex items-center justify-between pt-2 text-sm text-white/50">
-        <div className="flex items-center gap-4">
-          <span className="flex items-center gap-1">
-            <Calendar size={14} /> {data.deadline}
-          </span>
-          <span className="flex items-center gap-1">
-            <Bell size={14} /> Important
-          </span>
-        </div>
-        <div className="flex gap-2">
-          <Badge variant="outline" className="text-xs border-white/20">
-            Official
-          </Badge>
-          <Flag
-            size={16}
-            className="text-white/40 cursor-pointer hover:text-red-400 transition"
+      {/* Media */}
+      {imageMedia && (
+        <PostImage src={imageMedia.url} alt="Announcement image" />
+      )}
+      {videoMedia && <PostVideo src={videoMedia.url} />}
+      {pdfMedia && <PostPdf url={pdfMedia.url} name={pdfMedia.name} />}
+
+      <PostActions
+        likes={likes}
+        liked={liked}
+        onLike={handleLike}
+        commentCount={localCommentCount}
+        onCommentClick={() => setShowComments(!showComments)}
+        onBookmark={() => {}}
+      />
+
+      {showComments && (
+        <div className="border-t px-5 py-4">
+          <CommentSection
+            postId={data.id}
+            commentCount={localCommentCount}
+            onCommentAdded={handleCommentAdded}
+            onClose={() => setShowComments(false)}
           />
         </div>
-      </div>
-    </motion.div>
+      )}
+    </div>
   );
 }
