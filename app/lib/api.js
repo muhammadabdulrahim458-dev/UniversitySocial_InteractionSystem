@@ -94,4 +94,32 @@ export const api = {
     }),
   deleteComment: (commentId) =>
     fetchWithAuth(`/comments/${commentId}`, { method: "DELETE" }),
+
+  voteQuestion: (postId, vote) =>
+    fetchWithAuth(`/posts/${postId}/vote`, {
+      method: "POST",
+      body: JSON.stringify({ vote }),
+    }),
+  markQuestionSolved: (postId) =>
+    fetchWithAuth(`/posts/${postId}/solved`, {
+      method: "POST",
+    }),
+
+  votePoll: (postId, optionId) =>
+    fetchWithAuth(`/polls/${postId}/vote`, {
+      method: "POST",
+      body: JSON.stringify({ optionId }),
+    }),
+  // lib/api.js
+  getUserProfile: (userId) => fetchWithAuth(`/users/${userId}`),
+  updateUserProfile: (userId, data) =>
+    fetchWithAuth(`/users/${userId}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  followUser: (userId) =>
+    fetchWithAuth(`/users/${userId}/follow`, { method: "POST" }),
+  unfollowUser: (userId) =>
+    fetchWithAuth(`/users/${userId}/follow`, { method: "DELETE" }),
+  getUserPosts: (userId) => fetchWithAuth(`/posts?authorId=${userId}`), // we'll implement this endpoint
 };

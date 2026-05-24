@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Calendar, MapPin, Users } from "lucide-react";
+import { Calendar, MapPin, Users, Clock } from "lucide-react";
 import { CommentSection } from "@/components/comments/CommentSection";
 import {
   PostHeader,
@@ -10,7 +10,6 @@ import {
   PostPdf,
   PostActions,
 } from "@/components/posts";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 export function EventCard({ data, onLike }) {
@@ -18,7 +17,7 @@ export function EventCard({ data, onLike }) {
   const [likes, setLikes] = useState(data.likes);
   const [showComments, setShowComments] = useState(false);
   const [localCommentCount, setLocalCommentCount] = useState(data.comments);
-  const [rsvpStatus, setRsvpStatus] = useState(null); // 'going', 'interested', null
+  const [rsvpStatus, setRsvpStatus] = useState(null);
   const [attendees, setAttendees] = useState(data.attendees || 0);
 
   const handleLike = () => {
@@ -32,12 +31,24 @@ export function EventCard({ data, onLike }) {
   };
 
   const handleRsvp = (status) => {
-    // TODO: call API to update RSVP
     setRsvpStatus(status);
     if (status === "going") setAttendees((prev) => prev + 1);
     else if (status === "interested") setAttendees((prev) => prev + 1);
-    // (simplified – in real scenario you'd call an endpoint)
   };
+
+  const formatEventDateTime = (dateStr) => {
+    if (!dateStr) return { date: "TBD", time: "" };
+    const date = new Date(dateStr);
+    if (isNaN(date.getTime())) return { date: "Invalid", time: "" };
+    return {
+      date: date.toLocaleDateString(),
+      time: date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    };
+  };
+
+  const { date: eventDate, time: eventTime } = formatEventDateTime(
+    data.eventDate,
+  );
 
   const imageMedia = data.media?.find((m) => m.type === "image");
   const videoMedia = data.media?.find((m) => m.type === "video");
@@ -51,18 +62,19 @@ export function EventCard({ data, onLike }) {
         timestamp={data.timestamp}
       />
 
-      {/* Event details */}
       <div className="px-5 pb-2 space-y-3">
         <h3 className="text-lg font-semibold">{data.title}</h3>
         <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
           <div className="flex items-center gap-1.5">
             <Calendar size={14} />
-            <span>
-              {data.eventDate
-                ? new Date(data.eventDate).toLocaleDateString()
-                : "TBD"}
-            </span>
+            <span>{eventDate}</span>
           </div>
+          {eventTime && (
+            <div className="flex items-center gap-1.5">
+              <Clock size={14} />
+              <span>{eventTime}</span>
+            </div>
+          )}
           <div className="flex items-center gap-1.5">
             <MapPin size={14} />
             <span>{data.location || "Online"}</span>
@@ -76,12 +88,10 @@ export function EventCard({ data, onLike }) {
 
       <PostContent>{data.content}</PostContent>
 
-      {/* Media */}
       {imageMedia && <PostImage src={imageMedia.url} alt="Event image" />}
       {videoMedia && <PostVideo src={videoMedia.url} />}
       {pdfMedia && <PostPdf url={pdfMedia.url} name={pdfMedia.name} />}
 
-      {/* RSVP Buttons */}
       <div className="px-5 pb-3 flex flex-wrap gap-2">
         <Button
           variant={rsvpStatus === "going" ? "default" : "outline"}

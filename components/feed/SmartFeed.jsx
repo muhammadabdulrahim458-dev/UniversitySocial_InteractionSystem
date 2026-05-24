@@ -44,7 +44,10 @@ export function SmartFeed() {
           eventDate: post.EVENT_DATE,
           location: post.LOCATION,
           pollQuestion: post.POLL_QUESTION,
+          score: post.SCORE,
+          solved: post.SOLVED,
           pollOptions: post.POLL_OPTIONS,
+          userVotedOptionId: post.USER_VOTED_OPTION_ID,
         }));
         setPosts(mapped);
       } catch (err) {

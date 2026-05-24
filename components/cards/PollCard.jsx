@@ -1,88 +1,141 @@
 "use client";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { BarChart2, Users, Share2, Bookmark } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { CommentSection } from "@/components/comments/CommentSection";
+import { PostHeader, PostContent, PostActions } from "@/components/posts";
+import { Progress } from "@/components/ui/progress";
+import { toast } from "sonner";
+import { api } from "@/app/lib/api";
 
-export function PollCard({ data }) {
-  const [voted, setVoted] = useState(false);
-  const [selectedOption, setSelectedOption] = useState(null);
-  const [votes, setVotes] = useState(data.votes || [0, 0, 0, 0]);
-  const totalVotes = votes.reduce((a, b) => a + b, 0);
+export function PollCard({ data, onLike }) {
+  const [liked, setLiked] = useState(data.user_liked);
+  const [likes, setLikes] = useState(data.likes);
+  const [showComments, setShowComments] = useState(false);
+  const [localCommentCount, setLocalCommentCount] = useState(data.comments);
+  const [voted, setVoted] = useState(!!data.userVotedOptionId);
+  const [selectedOptionId, setSelectedOptionId] = useState(
+    data.userVotedOptionId,
+  );
+  const [options, setOptions] = useState(data.pollOptions || []);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleVote = (index) => {
-    if (!voted) {
-      const newVotes = [...votes];
-      newVotes[index] += 1;
-      setVotes(newVotes);
-      setSelectedOption(index);
-      setVoted(true);
+  const totalVotes = options.reduce((sum, opt) => sum + opt.votes, 0);
+
+  const handleLike = () => {
+    onLike(data.id, liked);
+    setLiked(!liked);
+    setLikes((prev) => (liked ? prev - 1 : prev + 1));
+  };
+
+  const handleVote = async (optionId) => {
+    if (voted) {
+      toast.error("You have already voted");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await api.votePoll(data.id, optionId);
+      if (res.success) {
+        setOptions(res.options);
+        setSelectedOptionId(optionId);
+        setVoted(true);
+        toast.success("Vote recorded");
+      }
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const percentages = votes.map((v) =>
-    totalVotes === 0 ? 0 : (v / totalVotes) * 100,
-  );
+  const handleCommentAdded = () => {
+    setLocalCommentCount((prev) => prev + 1);
+  };
+
+  const getPercentage = (votes) => {
+    if (totalVotes === 0) return 0;
+    return (votes / totalVotes) * 100;
+  };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -2 }}
-      transition={{ type: "spring", stiffness: 400 }}
-      className="bg-white/5 backdrop-blur-xl rounded-3xl border border-green-500/30 p-5 space-y-4 shadow-lg shadow-green-500/10"
-    >
-      <div className="flex items-start gap-3">
-        <div className="p-2 rounded-xl bg-green-500/20">
-          <BarChart2 size={20} className="text-green-400" />
-        </div>
-        <div className="flex-1">
-          <h3 className="text-xl font-semibold">{data.question}</h3>
-          <p className="text-sm text-white/50 mt-1 flex items-center gap-2">
-            <Users size={14} /> {totalVotes} votes •{" "}
-            {data.author || "Anonymous"}
-          </p>
-        </div>
+    <div className="rounded-3xl border bg-background/60 backdrop-blur-xl shadow-sm overflow-hidden transition-all hover:shadow-md">
+      <PostHeader
+        author={data.author}
+        avatar={data.avatar}
+        timestamp={data.timestamp}
+      />
+
+      {/* Poll Question (required) */}
+      <div className="px-5 pb-1">
+        <h3 className="text-lg font-semibold">{data.pollQuestion || "Poll"}</h3>
       </div>
 
-      <div className="space-y-3">
-        {data.options.map((option, idx) => (
-          <div key={idx} className="space-y-1">
-            <div
-              className={`flex justify-between text-sm cursor-pointer transition-all ${!voted ? "hover:text-green-400" : ""}`}
-              onClick={() => handleVote(idx)}
-            >
-              <span>{option}</span>
-              {voted && <span>{percentages[idx].toFixed(1)}%</span>}
+      {/* Optional description (content) – only if exists */}
+      {data.content && data.content.trim() !== "" && (
+        <PostContent>{data.content}</PostContent>
+      )}
+
+      <div className="px-5 pb-3 space-y-4">
+        {options.map((option) => {
+          const percentage = getPercentage(option.votes);
+          const isSelected = selectedOptionId === option.id;
+          return (
+            <div key={option.id} className="space-y-1">
+              <button
+                onClick={() => handleVote(option.id)}
+                disabled={voted || submitting}
+                className={`w-full text-left px-4 py-3 rounded-xl border transition-all ${
+                  isSelected
+                    ? "border-primary bg-primary/10 text-primary font-medium"
+                    : "border-border hover:bg-muted/50"
+                } ${voted || submitting ? "cursor-default" : "cursor-pointer"}`}
+              >
+                <span className="text-sm">{option.text}</span>
+              </button>
+              {voted && (
+                <div className="space-y-1">
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>{percentage.toFixed(1)}%</span>
+                    <span>{option.votes} votes</span>
+                  </div>
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${percentage}%` }}
+                    transition={{ duration: 0.5, ease: "easeOut" }}
+                  >
+                    <Progress value={percentage} className="h-2" />
+                  </motion.div>
+                </div>
+              )}
             </div>
-            {voted && (
-              <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${percentages[idx]}%` }}
-                  transition={{ duration: 0.5, ease: "easeOut" }}
-                  className="h-full bg-gradient-to-r from-green-500 to-emerald-500 rounded-full"
-                />
-              </div>
-            )}
-          </div>
-        ))}
+          );
+        })}
+        {voted && (
+          <p className="text-xs text-muted-foreground text-center pt-2">
+            Total votes: {totalVotes}
+          </p>
+        )}
       </div>
 
-      <div className="flex justify-between pt-2">
-        <div className="flex gap-2">
-          <Button variant="ghost" size="sm" disabled={voted}>
-            Vote
-          </Button>
-          <Button variant="ghost" size="sm">
-            <Share2 size={18} />
-          </Button>
+      <PostActions
+        likes={likes}
+        liked={liked}
+        onLike={handleLike}
+        commentCount={localCommentCount}
+        onCommentClick={() => setShowComments(!showComments)}
+        onBookmark={() => {}}
+      />
+
+      {showComments && (
+        <div className="border-t px-5 py-4">
+          <CommentSection
+            postId={data.id}
+            commentCount={localCommentCount}
+            onCommentAdded={handleCommentAdded}
+            onClose={() => setShowComments(false)}
+          />
         </div>
-        <Button variant="ghost" size="sm">
-          <Bookmark size={18} />
-        </Button>
-      </div>
-    </motion.div>
+      )}
+    </div>
   );
 }

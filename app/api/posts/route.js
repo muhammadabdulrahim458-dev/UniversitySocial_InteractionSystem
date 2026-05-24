@@ -26,9 +26,6 @@ export async function POST(req) {
   } = await req.json();
 
   // Validation
-  if (!content && postType !== "Poll") {
-    return NextResponse.json({ error: "Content is required" }, { status: 400 });
-  }
   if (!postType) {
     return NextResponse.json(
       { error: "Post type is required" },
@@ -36,23 +33,30 @@ export async function POST(req) {
     );
   }
 
+  let finalContent = content;
+  if (postType === "Poll") {
+    finalContent = content && content.trim() !== "" ? content : " ";
+  }
+  if (!finalContent && postType !== "Poll") {
+    return NextResponse.json({ error: "Content is required" }, { status: 400 });
+  }
+
   let conn;
   try {
     conn = await getConnection();
 
-    // Insert into POSTS
     const result = await conn.execute(
       `INSERT INTO POSTS (
         author_id, content, post_type, title, semester, deadline, urgent,
         event_date, location, poll_question
-       ) VALUES (
+      ) VALUES (
         :userId, :content, :type, :title, :semester, :deadline, :urgent,
         :eventDate, :location, :pollQuestion
-       )
-       RETURNING post_id INTO :postId`,
+      )
+      RETURNING post_id INTO :postId`,
       {
         userId: user.USER_ID,
-        content: content || null,
+        content: finalContent,
         type: postType,
         title: title || null,
         semester: semester || null,
@@ -66,30 +70,22 @@ export async function POST(req) {
     );
     const postId = result.outBinds.postId[0];
 
-    // Insert media if provided
-    console.log("Received mediaUrl:", mediaUrl);
+    // Insert media
     if (mediaUrl) {
       let mediaType = providedMediaType;
       if (!mediaType) {
-        // Fallback detection
         if (mediaUrl.includes(".pdf")) mediaType = "pdf";
         else if (mediaUrl.includes(".mp4")) mediaType = "video";
         else mediaType = "image";
       }
-      console.log(
-        `Inserting media: postId=${postId}, type=${mediaType}, url=${mediaUrl}`,
-      );
       await conn.execute(
         `INSERT INTO POST_MEDIA (post_id, media_url, media_type, sort_order)
          VALUES (:postId, :url, :type, 0)`,
         [postId, mediaUrl, mediaType],
       );
-      console.log("Media inserted successfully");
-    } else {
-      console.log("No mediaUrl provided");
     }
 
-    // Insert tags (into POST_HASHTAGS)
+    // Insert tags
     if (tags && tags.length) {
       for (const tag of tags) {
         await conn.execute(
@@ -111,7 +107,7 @@ export async function POST(req) {
       }
     }
 
-    // For Poll: insert options into POLL_OPTIONS
+    // Insert poll options
     if (postType === "Poll" && options && options.length) {
       for (const opt of options) {
         if (opt.trim()) {
@@ -134,6 +130,7 @@ export async function POST(req) {
 }
 
 // ========== GET: Feed with all fields and media ==========
+// ========== GET: Feed with all fields and media ==========
 export async function GET(req) {
   const user = await getUserFromRequest(req);
   if (!user)
@@ -142,6 +139,7 @@ export async function GET(req) {
   const { searchParams } = new URL(req.url);
   const cursor = searchParams.get("cursor");
   const limit = 20;
+  const authorId = searchParams.get("authorId"); // 👈 added for user posts
 
   let conn;
   try {
@@ -149,7 +147,7 @@ export async function GET(req) {
 
     let sql = `
       SELECT p.post_id, p.content, p.post_type, p.created_at, p.like_count, p.comment_count,
-             p.title, p.semester, p.deadline, p.urgent, p.event_date, p.location, p.poll_question,
+             p.title, p.semester, p.deadline, p.urgent, p.event_date, p.location, p.poll_question, p.score, p.solved,
              u.user_id, u.full_name, u.profile_pic_url,
              CASE WHEN l.like_id IS NOT NULL THEN 1 ELSE 0 END AS user_liked
       FROM POSTS p
@@ -172,6 +170,13 @@ export async function GET(req) {
         )
     `;
     const binds = { userId: user.USER_ID };
+    
+    // 👇 add authorId filter if provided
+    if (authorId) {
+      sql += ` AND p.author_id = :authorId`;
+      binds.authorId = parseInt(authorId, 10);
+    }
+    
     if (cursor) {
       sql += ` AND p.post_id < :cursor`;
       binds.cursor = parseInt(cursor, 10);
@@ -194,18 +199,29 @@ export async function GET(req) {
         type: m.MEDIA_TYPE,
       }));
 
-      // For polls, fetch options and vote counts
+      // Fetch poll options and user's vote (if any)
       let pollOptions = null;
+      let userVotedOptionId = null;
       if (row.POST_TYPE === "Poll") {
         const optsRes = await conn.execute(
-          `SELECT option_id, option_text, vote_count FROM POLL_OPTIONS WHERE post_id = :postId ORDER BY option_id`,
-          [row.POST_ID],
+          `SELECT po.option_id, po.option_text, po.vote_count,
+            (SELECT option_id FROM POLL_VOTES WHERE user_id = :userIdVal AND post_id = :postIdVal) AS user_vote
+           FROM POLL_OPTIONS po
+           WHERE po.post_id = :postIdVal
+           ORDER BY po.option_id`,
+          {
+            userIdVal: user.USER_ID,
+            postIdVal: row.POST_ID,
+          },
         );
         pollOptions = (optsRes.rows || []).map((o) => ({
           id: o.OPTION_ID,
           text: o.OPTION_TEXT,
           votes: o.VOTE_COUNT,
         }));
+        if (optsRes.rows && optsRes.rows.length > 0 && optsRes.rows[0].USER_VOTE) {
+          userVotedOptionId = optsRes.rows[0].USER_VOTE;
+        }
       }
 
       // Convert content CLOB to string
@@ -235,19 +251,18 @@ export async function GET(req) {
         EVENT_DATE: row.EVENT_DATE,
         LOCATION: row.LOCATION,
         POLL_QUESTION: row.POLL_QUESTION,
+        SCORE: row.SCORE,
+        SOLVED: row.SOLVED === "Y",
         POLL_OPTIONS: pollOptions,
+        USER_VOTED_OPTION_ID: userVotedOptionId,
       });
     }
 
-    const nextCursor =
-      posts.length === limit ? posts[posts.length - 1].POST_ID : null;
+    const nextCursor = posts.length === limit ? posts[posts.length - 1].POST_ID : null;
     return NextResponse.json({ posts, nextCursor });
   } catch (err) {
     console.error(err);
-    return NextResponse.json(
-      { error: "Failed to fetch feed" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to fetch feed" }, { status: 500 });
   } finally {
     if (conn) await conn.close();
   }

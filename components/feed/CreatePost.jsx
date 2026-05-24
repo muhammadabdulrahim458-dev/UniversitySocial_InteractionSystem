@@ -40,27 +40,12 @@ import { api } from "@/app/lib/api";
 import { MediaUploader } from "@/components/ui/media-uploader";
 
 const postTypes = [
-  { value: "General", icon: FaImage, label: "General", color: "slate" },
-  {
-    value: "Study Material",
-    icon: FaBookOpen,
-    label: "Study Material",
-    color: "blue",
-  },
-  {
-    value: "Announcement",
-    icon: FaBullhorn,
-    label: "Announcement",
-    color: "red",
-  },
-  { value: "Event", icon: FaCalendarAlt, label: "Event", color: "purple" },
-  {
-    value: "Question",
-    icon: FaQuestionCircle,
-    label: "Question",
-    color: "amber",
-  },
-  { value: "Poll", icon: FaChartBar, label: "Poll", color: "green" },
+  { value: "General", icon: FaImage, label: "General" },
+  { value: "Study Material", icon: FaBookOpen, label: "Study Material" },
+  { value: "Announcement", icon: FaBullhorn, label: "Announcement" },
+  { value: "Event", icon: FaCalendarAlt, label: "Event" },
+  { value: "Question", icon: FaQuestionCircle, label: "Question" },
+  { value: "Poll", icon: FaChartBar, label: "Poll" },
 ];
 
 export function CreatePost({ onPostCreated }) {
@@ -73,7 +58,7 @@ export function CreatePost({ onPostCreated }) {
     tags: [],
     deadline: "",
     urgent: false,
-    date: "",
+    datetime: "", // combined date+time
     location: "",
     question: "",
     options: ["", ""],
@@ -163,7 +148,7 @@ export function CreatePost({ onPostCreated }) {
         payload = {
           ...payload,
           title: formData.title,
-          date: formData.date,
+          eventDate: formData.datetime ? new Date(formData.datetime) : null,
           location: formData.location,
         };
       }
@@ -173,7 +158,7 @@ export function CreatePost({ onPostCreated }) {
       if (postType === "Poll") {
         payload = {
           ...payload,
-          question: formData.question,
+          pollQuestion: formData.question, // was 'question: formData.question'
           options: formData.options.filter((o) => o.trim()),
         };
       }
@@ -198,7 +183,7 @@ export function CreatePost({ onPostCreated }) {
       tags: [],
       deadline: "",
       urgent: false,
-      date: "",
+      datetime: "",
       location: "",
       question: "",
       options: ["", ""],
@@ -220,17 +205,17 @@ export function CreatePost({ onPostCreated }) {
           whileTap={{ scale: 0.98 }}
           className="cursor-pointer"
         >
-          <div className="flex items-center gap-4 bg-white/5 backdrop-blur-xl rounded-2xl p-4 border border-white/10">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center">
-              <FaPlus className="text-white" size={20} />
+          <div className="flex items-center gap-4 bg-card/50 backdrop-blur-xl rounded-2xl p-4 border border-border">
+            <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+              <FaPlus className="text-primary" size={20} />
             </div>
-            <span className="text-white/60">
+            <span className="text-muted-foreground">
               Share something with your campus...
             </span>
           </div>
         </motion.div>
       </DialogTrigger>
-      <DialogContent className="bg-black/90 backdrop-blur-xl border-white/10 text-white sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="bg-background/90 backdrop-blur-xl border-border text-foreground sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create a new post</DialogTitle>
           <DialogDescription>
@@ -246,8 +231,8 @@ export function CreatePost({ onPostCreated }) {
                 onClick={() => setPostType(type.value)}
                 className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition-all ${
                   postType === type.value
-                    ? `bg-${type.color}-500/20 border-${type.color}-500/50 text-${type.color}-400`
-                    : "bg-white/5 border-white/10 text-white/60 hover:bg-white/10"
+                    ? "bg-primary/10 border-primary/30 text-primary"
+                    : "bg-background/20 border-border text-muted-foreground hover:bg-muted/20"
                 }`}
               >
                 <type.icon size={16} />
@@ -275,7 +260,7 @@ export function CreatePost({ onPostCreated }) {
                     placeholder="Enter a descriptive title"
                     value={formData.title}
                     onChange={(e) => handleChange("title", e.target.value)}
-                    className="bg-white/5 border-white/10"
+                    className="bg-background/20 border-border"
                   />
                 </div>
               )}
@@ -288,7 +273,7 @@ export function CreatePost({ onPostCreated }) {
                     placeholder="What do you want to ask?"
                     value={formData.question}
                     onChange={(e) => handleChange("question", e.target.value)}
-                    className="bg-white/5 border-white/10"
+                    className="bg-background/20 border-border"
                   />
                 </div>
               )}
@@ -307,7 +292,7 @@ export function CreatePost({ onPostCreated }) {
                   rows={4}
                   value={formData.content}
                   onChange={(e) => handleChange("content", e.target.value)}
-                  className="bg-white/5 border-white/10"
+                  className="bg-background/20 border-border"
                 />
               </div>
 
@@ -320,7 +305,7 @@ export function CreatePost({ onPostCreated }) {
                       value={formData.semester}
                       onValueChange={(v) => handleChange("semester", v)}
                     >
-                      <SelectTrigger className="bg-white/5 border-white/10">
+                      <SelectTrigger className="bg-background/20 border-border">
                         <SelectValue placeholder="Select semester" />
                       </SelectTrigger>
                       <SelectContent>
@@ -350,7 +335,7 @@ export function CreatePost({ onPostCreated }) {
                         value={tagInput}
                         onChange={(e) => setTagInput(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && addTag()}
-                        className="bg-white/5 border-white/10 flex-1"
+                        className="bg-background/20 border-border flex-1"
                       />
                       <Button type="button" variant="outline" onClick={addTag}>
                         Add
@@ -380,16 +365,16 @@ export function CreatePost({ onPostCreated }) {
                 </>
               )}
 
-              {/* Event fields */}
+              {/* Event fields – with datetime */}
               {postType === "Event" && (
                 <>
                   <div className="space-y-2">
-                    <Label>Date</Label>
+                    <Label>Date & Time</Label>
                     <Input
-                      type="date"
-                      value={formData.date}
-                      onChange={(e) => handleChange("date", e.target.value)}
-                      className="bg-white/5 border-white/10"
+                      type="datetime-local"
+                      value={formData.datetime}
+                      onChange={(e) => handleChange("datetime", e.target.value)}
+                      className="bg-background/20 border-border"
                     />
                   </div>
                   <div className="space-y-2">
@@ -398,7 +383,7 @@ export function CreatePost({ onPostCreated }) {
                       placeholder="Venue, online link..."
                       value={formData.location}
                       onChange={(e) => handleChange("location", e.target.value)}
-                      className="bg-white/5 border-white/10"
+                      className="bg-background/20 border-border"
                     />
                   </div>
                 </>
@@ -413,7 +398,7 @@ export function CreatePost({ onPostCreated }) {
                       type="date"
                       value={formData.deadline}
                       onChange={(e) => handleChange("deadline", e.target.value)}
-                      className="bg-white/5 border-white/10"
+                      className="bg-background/20 border-border"
                     />
                   </div>
                   <div className="flex items-center gap-2">
@@ -436,7 +421,7 @@ export function CreatePost({ onPostCreated }) {
                         placeholder={`Option ${idx + 1}`}
                         value={opt}
                         onChange={(e) => updatePollOption(idx, e.target.value)}
-                        className="bg-white/5 border-white/10 flex-1"
+                        className="bg-background/20 border-border flex-1"
                       />
                       {formData.options.length > 2 && (
                         <Button

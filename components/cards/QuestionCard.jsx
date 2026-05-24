@@ -1,120 +1,247 @@
 "use client";
 import { useState } from "react";
-import { motion } from "framer-motion";
-import {
-  ArrowUp,
-  ArrowDown,
-  MessageCircle,
-  Bookmark,
-  Share2,
-  CheckCircle,
-} from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { MessageCircle, CheckCircle, ArrowUp, ArrowDown } from "lucide-react";
+import { CommentSection } from "@/components/comments/CommentSection";
+import { PostHeader, PostContent, PostActions } from "@/components/posts";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+import { api } from "@/app/lib/api";
 
-export function QuestionCard({ data }) {
+export function QuestionCard({ data, onLike, currentUserId }) {
+  const [liked, setLiked] = useState(data.user_liked);
+  const [likes, setLikes] = useState(data.likes);
+  const [showComments, setShowComments] = useState(false);
+  const [localCommentCount, setLocalCommentCount] = useState(data.comments);
   const [upvoted, setUpvoted] = useState(false);
   const [downvoted, setDownvoted] = useState(false);
-  const [score, setScore] = useState(42); // Mock score
+  const [score, setScore] = useState(data.score || 0);
+  const [solved, setSolved] = useState(data.solved || false);
+  const [showAnswerBox, setShowAnswerBox] = useState(false);
+  const [answerText, setAnswerText] = useState("");
+  const [submittingAnswer, setSubmittingAnswer] = useState(false);
 
-  const handleUpvote = () => {
-    if (upvoted) {
-      setScore(score - 1);
-      setUpvoted(false);
-    } else {
-      if (downvoted) {
-        setScore(score + 2);
-        setDownvoted(false);
-      } else {
-        setScore(score + 1);
-      }
-      setUpvoted(true);
+  const isAuthor = currentUserId === data.authorId;
+
+  const handleLike = () => {
+    onLike(data.id, liked);
+    setLiked(!liked);
+    setLikes((prev) => (liked ? prev - 1 : prev + 1));
+  };
+
+  const handleUpvote = async () => {
+    const newUpvoted = !upvoted;
+    let delta = 0;
+    if (newUpvoted && !downvoted) delta = 1;
+    else if (!newUpvoted && upvoted) delta = -1;
+    else if (newUpvoted && downvoted) delta = 2;
+    else if (!newUpvoted && !upvoted && downvoted) delta = 1; // edge cases
+    // Optimistic update
+    setScore(score + delta);
+    setUpvoted(newUpvoted);
+    if (downvoted && newUpvoted) setDownvoted(false);
+    try {
+      await api.voteQuestion(data.id, "up");
+    } catch (err) {
+      // rollback
+      setScore(score);
+      setUpvoted(upvoted);
+      setDownvoted(downvoted);
+      toast.error("Failed to vote");
     }
   };
 
-  const handleDownvote = () => {
-    if (downvoted) {
-      setScore(score + 1);
-      setDownvoted(false);
-    } else {
-      if (upvoted) {
-        setScore(score - 2);
-        setUpvoted(false);
-      } else {
-        setScore(score - 1);
-      }
-      setDownvoted(true);
+ const handleDownvote = async () => {
+   const newDownvoted = !downvoted;
+   let delta = 0;
+   if (!upvoted && !downvoted) {
+     // not voted → downvote
+     delta = -1;
+   } else if (!upvoted && downvoted) {
+     // remove downvote
+     delta = +1;
+   } else if (upvoted && !downvoted) {
+     // change upvote → downvote
+     delta = -2;
+   }
+   // Optimistic update
+   setScore(score + delta);
+   setDownvoted(newDownvoted);
+   if (newDownvoted && upvoted) setUpvoted(false);
+   try {
+     await api.voteQuestion(data.id, "down");
+   } catch (err) {
+     // rollback
+     setScore(score);
+     setDownvoted(downvoted);
+     setUpvoted(upvoted);
+     toast.error("Failed to vote");
+   }
+ };
+
+  // For handleMarkSolved
+  const handleMarkSolved = async () => {
+    try {
+      await api.markQuestionSolved(data.id);
+      setSolved(true);
+      toast.success("Marked as solved");
+    } catch (err) {
+      toast.error(err.message);
     }
+  };
+
+  const handleSubmitAnswer = async () => {
+    if (!answerText.trim()) {
+      toast.error("Answer cannot be empty");
+      return;
+    }
+    setSubmittingAnswer(true);
+    try {
+      await api.createComment(data.id, answerText, null);
+      toast.success("Answer posted");
+      setAnswerText("");
+      setShowAnswerBox(false);
+      setLocalCommentCount((prev) => prev + 1);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSubmittingAnswer(false);
+    }
+  };
+
+  const handleCommentAdded = () => {
+    setLocalCommentCount((prev) => prev + 1);
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -2 }}
-      transition={{ type: "spring", stiffness: 400 }}
-      className="bg-white/5 backdrop-blur-xl rounded-3xl border border-amber-500/30 p-5 space-y-4 shadow-lg shadow-amber-500/10"
-    >
-      <div className="flex gap-4">
-        <div className="flex flex-col items-center gap-1">
+    <div className="rounded-3xl border bg-background/60 backdrop-blur-xl shadow-sm overflow-hidden transition-all hover:shadow-md">
+      <PostHeader
+        author={data.author}
+        avatar={data.avatar}
+        timestamp={data.timestamp}
+      />
+
+      {/* Question metadata: tags, answers count, solved badge */}
+      <div className="px-5 pb-2 flex items-center justify-between flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
+          {data.tags?.map((tag) => (
+            <Badge key={tag} variant="outline" className="text-xs">
+              #{tag}
+            </Badge>
+          ))}
+        </div>
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+          <div className="flex items-center gap-1">
+            <MessageCircle size={14} />
+            <span>{localCommentCount} answers</span>
+          </div>
+          {solved && (
+            <Badge
+              variant="success"
+              className="gap-1 bg-green-500/20 text-green-600 dark:text-green-400 border-green-500/30"
+            >
+              <CheckCircle size={12} /> Solved
+            </Badge>
+          )}
+        </div>
+      </div>
+
+      <div className="px-5">
+        <h3 className="text-lg font-semibold">{data.title}</h3>
+      </div>
+
+      <PostContent>{data.content}</PostContent>
+
+      {/* Voting + Answer button row */}
+      <div className="px-5 pb-3 flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center gap-1">
           <Button
             variant="ghost"
-            size="icon"
-            className="h-8 w-8"
+            size="sm"
             onClick={handleUpvote}
+            className="gap-1"
           >
-            <ArrowUp size={18} className={upvoted ? "text-amber-500" : ""} />
+            <ArrowUp size={16} className={upvoted ? "text-primary" : ""} />
           </Button>
-          <span className="font-bold text-lg">{score}</span>
+          <span className="font-medium min-w-[2rem] text-center">{score}</span>
           <Button
             variant="ghost"
-            size="icon"
-            className="h-8 w-8"
+            size="sm"
             onClick={handleDownvote}
+            className="gap-1"
           >
             <ArrowDown
-              size={18}
-              className={downvoted ? "text-amber-500" : ""}
+              size={16}
+              className={downvoted ? "text-destructive" : ""}
             />
           </Button>
         </div>
-        <div className="flex-1">
-          <div className="flex items-start justify-between">
-            <h3 className="text-xl font-semibold">{data.title}</h3>
-            {data.solved && (
-              <Badge className="bg-green-500/20 text-green-400 border-green-500/30">
-                <CheckCircle size={12} className="mr-1" /> Solved
-              </Badge>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2 mt-2">
-            {data.tags?.map((tag) => (
-              <Badge
-                key={tag}
-                variant="outline"
-                className="text-xs border-white/20"
-              >
-                {tag}
-              </Badge>
-            ))}
-          </div>
-          <div className="flex items-center gap-4 mt-4 text-sm text-white/50">
-            <span>Asked by {data.author}</span>
-            <span className="flex items-center gap-1">
-              <MessageCircle size={14} /> {data.answersCount} answers
-            </span>
-          </div>
+
+        <div className="flex gap-2">
+          {isAuthor && !solved && (
+            <Button variant="outline" size="sm" onClick={handleMarkSolved}>
+              <CheckCircle size={14} className="mr-1" /> Mark as Solved
+            </Button>
+          )}
+          <Button
+            variant="default"
+            size="sm"
+            onClick={() => setShowAnswerBox(!showAnswerBox)}
+          >
+            Write an Answer
+          </Button>
         </div>
       </div>
-      <div className="flex justify-end gap-2 pt-2 border-t border-white/10">
-        <Button variant="ghost" size="sm">
-          <Bookmark size={18} />
-        </Button>
-        <Button variant="ghost" size="sm">
-          <Share2 size={18} />
-        </Button>
-      </div>
-    </motion.div>
+
+      {/* Answer input box (if toggled) */}
+      {showAnswerBox && (
+        <div className="px-5 pb-3">
+          <Textarea
+            placeholder="Write your answer here..."
+            value={answerText}
+            onChange={(e) => setAnswerText(e.target.value)}
+            rows={4}
+            className="mb-2 bg-background/20 border-border"
+          />
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowAnswerBox(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleSubmitAnswer}
+              disabled={submittingAnswer}
+            >
+              {submittingAnswer ? "Posting..." : "Post Answer"}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <PostActions
+        likes={likes}
+        liked={liked}
+        onLike={handleLike}
+        commentCount={localCommentCount}
+        onCommentClick={() => setShowComments(!showComments)}
+        onBookmark={() => {}}
+      />
+
+      {showComments && (
+        <div className="border-t px-5 py-4">
+          <CommentSection
+            postId={data.id}
+            commentCount={localCommentCount}
+            onCommentAdded={handleCommentAdded}
+            onClose={() => setShowComments(false)}
+          />
+        </div>
+      )}
+    </div>
   );
 }
