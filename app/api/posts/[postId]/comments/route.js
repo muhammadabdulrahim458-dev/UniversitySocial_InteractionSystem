@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getConnection } from "@/app/lib/db";
 import { getUserFromRequest } from "@/app/lib/auth";
 import oracledb from "oracledb";
+import { createNotification } from "@/app/lib/notifications";
 
 export async function GET(req, { params }) {
   const user = await getUserFromRequest(req);
@@ -33,7 +34,7 @@ export async function GET(req, { params }) {
       CONTENT: row.CONTENT,
       CREATED_AT: row.CREATED_AT,
       UPDATED_AT: row.UPDATED_AT,
-      PARENT_COMMENT_ID: row.PARENT_COMMENT_ID, // ✅ important
+      PARENT_COMMENT_ID: row.PARENT_COMMENT_ID,
       FULL_NAME: row.FULL_NAME,
       PROFILE_PIC_URL: row.PROFILE_PIC_URL,
     }));
@@ -78,6 +79,41 @@ export async function POST(req, { params }) {
       },
     );
     const commentId = result.outBinds.commentId[0];
+
+    // --- Notifications ---
+    // 1. Notify post author (if not the commenter)
+    const postAuthorResult = await conn.execute(
+      `SELECT author_id FROM POSTS WHERE post_id = :postId`,
+      [postId],
+    );
+    if (postAuthorResult.rows?.length) {
+      const authorId = postAuthorResult.rows[0].AUTHOR_ID;
+      if (authorId !== user.USER_ID) {
+        await createNotification(authorId, user.USER_ID, "comment", postId);
+      }
+    }
+    // 2. If it's a reply, notify parent comment author (if different from post author and commenter)
+    if (parentCommentId) {
+      const parentAuthorResult = await conn.execute(
+        `SELECT user_id FROM COMMENTS WHERE comment_id = :parentId`,
+        [parentCommentId],
+      );
+      if (parentAuthorResult.rows?.length) {
+        const parentAuthorId = parentAuthorResult.rows[0].USER_ID;
+        if (
+          parentAuthorId !== user.USER_ID &&
+          parentAuthorId !== postAuthorResult.rows[0]?.AUTHOR_ID
+        ) {
+          await createNotification(
+            parentAuthorId,
+            user.USER_ID,
+            "comment",
+            postId,
+          );
+        }
+      }
+    }
+
     await conn.commit();
     return NextResponse.json({ success: true, commentId });
   } finally {

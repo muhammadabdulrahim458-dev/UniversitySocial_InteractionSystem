@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getConnection } from "@/app/lib/db";
 import { getUserFromRequest } from "@/app/lib/auth";
+import { createNotification } from "@/app/lib/notifications";
 
 // Helper to safely get and parse userId from the params Promise
 async function getUserId(params) {
@@ -20,15 +21,14 @@ export async function POST(req, { params }) {
   let targetId;
   try {
     targetId = await getUserId(params);
+    if (currentUser.USER_ID === targetId) {
+      return NextResponse.json(
+        { error: "You cannot follow yourself" },
+        { status: 400 },
+      );
+    }
   } catch (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });
-  }
-
-  if (currentUser.USER_ID === targetId) {
-    return NextResponse.json(
-      { error: "Cannot follow yourself" },
-      { status: 400 },
-    );
   }
 
   let conn;
@@ -48,6 +48,10 @@ export async function POST(req, { params }) {
       `INSERT INTO FOLLOWS (follower_id, followee_id) VALUES (:fid, :tid)`,
       [currentUser.USER_ID, targetId],
     );
+
+    // --- Notification: notify the followed user ---
+    await createNotification(targetId, currentUser.USER_ID, "follow", null);
+
     await conn.commit();
     return NextResponse.json({ success: true });
   } catch (err) {
@@ -61,11 +65,10 @@ export async function POST(req, { params }) {
   }
 }
 
-
-// Add this alongside the existing POST
 export async function DELETE(req, { params }) {
   const currentUser = await getUserFromRequest(req);
-  if (!currentUser) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!currentUser)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { userId: rawTargetId } = await params;
   const targetId = parseInt(rawTargetId, 10);
@@ -78,7 +81,7 @@ export async function DELETE(req, { params }) {
     conn = await getConnection();
     await conn.execute(
       `DELETE FROM FOLLOWS WHERE follower_id = :followerIdVal AND followee_id = :followeeIdVal`,
-      [currentUser.USER_ID, targetId]
+      [currentUser.USER_ID, targetId],
     );
     await conn.commit();
     return NextResponse.json({ success: true });

@@ -7,27 +7,31 @@ export async function PUT(req) {
   if (!user)
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { notificationIds } = await req.json(); // array of IDs
+  const { notificationIds } = await req.json();
   let conn;
   try {
     conn = await getConnection();
     if (notificationIds && notificationIds.length) {
-      // Use a PL/SQL block for dynamic IN list – simpler: update all if empty
-      const placeholders = notificationIds.map(() => "?").join(",");
-      await conn.execute(
-        `UPDATE NOTIFICATIONS SET is_read = 'Y'
-         WHERE user_id = :userIdVal AND notif_id IN (${placeholders})`,
-        [user.USER_ID, ...notificationIds],
-      );
+      for (const notifId of notificationIds) {
+        await conn.execute(
+          `UPDATE NOTIFICATIONS SET is_read = 'Y' WHERE user_id = :userIdVal AND notif_id = :notifIdVal`,
+          { userIdVal: user.USER_ID, notifIdVal: notifId },
+        );
+      }
     } else {
-      // mark all as read
       await conn.execute(
         `UPDATE NOTIFICATIONS SET is_read = 'Y' WHERE user_id = :userIdVal`,
-        [user.USER_ID],
+        { userIdVal: user.USER_ID },
       );
     }
     await conn.commit();
     return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    return NextResponse.json(
+      { error: "Failed to mark as read" },
+      { status: 500 },
+    );
   } finally {
     if (conn) await conn.close();
   }

@@ -1,15 +1,12 @@
 import { NextResponse } from "next/server";
 import { getConnection } from "@/app/lib/db";
 import { hashPassword } from "@/app/lib/auth";
-import {
-  sendVerificationEmail,
-  generateEmailVerificationToken,
-} from "@/app/lib/email";
+
 
 import oracledb from "oracledb";
 
 export async function POST(req) {
-  const { email, password, fullName, deptId, role } = await req.json();
+  const { email, password, fullName, deptId, role,semester } = await req.json();
 
   if (!email.endsWith("@university.edu")) {
     return NextResponse.json(
@@ -45,15 +42,16 @@ export async function POST(req) {
 
     // Insert user (inactive until email verification)
     const result = await conn.execute(
-      `INSERT INTO USERS (email, password_hash, full_name, dept_id, role, is_active)
-       VALUES (:email, :pwd, :name, :dept, :role, 'N')
-       RETURNING user_id INTO :userId`,
+      `INSERT INTO USERS (email, password_hash, full_name, dept_id, role, semester, is_active)
+   VALUES (:email, :pwd, :name, :dept, :role, :sem, 'N')
+   RETURNING user_id INTO :userId`,
       {
         email,
         pwd: hashed,
         name: fullName,
         dept: deptId,
         role,
+        sem: semester || null, // <-- Add this line, default to null if not provided
         userId: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
       },
     );

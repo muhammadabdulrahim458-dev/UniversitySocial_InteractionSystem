@@ -25,7 +25,6 @@ export async function POST(req) {
     tags,
   } = await req.json();
 
-  // Validation
   if (!postType) {
     return NextResponse.json(
       { error: "Post type is required" },
@@ -70,7 +69,6 @@ export async function POST(req) {
     );
     const postId = result.outBinds.postId[0];
 
-    // Insert media
     if (mediaUrl) {
       let mediaType = providedMediaType;
       if (!mediaType) {
@@ -85,7 +83,6 @@ export async function POST(req) {
       );
     }
 
-    // Insert tags
     if (tags && tags.length) {
       for (const tag of tags) {
         await conn.execute(
@@ -107,7 +104,6 @@ export async function POST(req) {
       }
     }
 
-    // Insert poll options
     if (postType === "Poll" && options && options.length) {
       for (const opt of options) {
         if (opt.trim()) {
@@ -130,7 +126,6 @@ export async function POST(req) {
 }
 
 // ========== GET: Feed with all fields and media ==========
-// ========== GET: Feed with all fields and media ==========
 export async function GET(req) {
   const user = await getUserFromRequest(req);
   if (!user)
@@ -139,7 +134,7 @@ export async function GET(req) {
   const { searchParams } = new URL(req.url);
   const cursor = searchParams.get("cursor");
   const limit = 20;
-  const authorId = searchParams.get("authorId"); // 👈 added for user posts
+  const authorId = searchParams.get("authorId");
 
   let conn;
   try {
@@ -147,11 +142,13 @@ export async function GET(req) {
 
     let sql = `
       SELECT p.post_id, p.content, p.post_type, p.created_at, p.like_count, p.comment_count,
-             p.title, p.semester, p.deadline, p.urgent, p.event_date, p.location, p.poll_question, p.score, p.solved,
-             u.user_id, u.full_name, u.profile_pic_url,
+             p.title, p.semester AS post_semester, p.deadline, p.urgent, p.event_date, p.location, p.poll_question, p.score, p.solved,
+             u.user_id, u.full_name, u.profile_pic_url, u.semester AS user_semester,u.role,
+             d.dept_name,
              CASE WHEN l.like_id IS NOT NULL THEN 1 ELSE 0 END AS user_liked
       FROM POSTS p
       JOIN USERS u ON p.author_id = u.user_id
+      LEFT JOIN DEPARTMENTS d ON u.dept_id = d.dept_id
       LEFT JOIN LIKES l ON l.post_id = p.post_id AND l.user_id = :userId
       WHERE p.is_deleted = 'N'
         AND u.is_active = 'Y'
@@ -170,13 +167,12 @@ export async function GET(req) {
         )
     `;
     const binds = { userId: user.USER_ID };
-    
-    // 👇 add authorId filter if provided
+
     if (authorId) {
       sql += ` AND p.author_id = :authorId`;
       binds.authorId = parseInt(authorId, 10);
     }
-    
+
     if (cursor) {
       sql += ` AND p.post_id < :cursor`;
       binds.cursor = parseInt(cursor, 10);
@@ -189,7 +185,6 @@ export async function GET(req) {
 
     const posts = [];
     for (const row of rows) {
-      // Fetch media
       const mediaResult = await conn.execute(
         `SELECT media_url, media_type FROM POST_MEDIA WHERE post_id = :postId ORDER BY sort_order`,
         [row.POST_ID],
@@ -199,7 +194,6 @@ export async function GET(req) {
         type: m.MEDIA_TYPE,
       }));
 
-      // Fetch poll options and user's vote (if any)
       let pollOptions = null;
       let userVotedOptionId = null;
       if (row.POST_TYPE === "Poll") {
@@ -219,12 +213,15 @@ export async function GET(req) {
           text: o.OPTION_TEXT,
           votes: o.VOTE_COUNT,
         }));
-        if (optsRes.rows && optsRes.rows.length > 0 && optsRes.rows[0].USER_VOTE) {
+        if (
+          optsRes.rows &&
+          optsRes.rows.length > 0 &&
+          optsRes.rows[0].USER_VOTE
+        ) {
           userVotedOptionId = optsRes.rows[0].USER_VOTE;
         }
       }
 
-      // Convert content CLOB to string
       let content = "";
       if (row.CONTENT) {
         if (typeof row.CONTENT === "string") content = row.CONTENT;
@@ -245,7 +242,8 @@ export async function GET(req) {
         user_liked: row.USER_LIKED === 1,
         MEDIA: media,
         TITLE: row.TITLE,
-        SEMESTER: row.SEMESTER,
+        POST_SEMESTER: row.POST_SEMESTER,
+        USER_SEMESTER: row.USER_SEMESTER,
         DEADLINE: row.DEADLINE,
         URGENT: row.URGENT === "Y",
         EVENT_DATE: row.EVENT_DATE,
@@ -255,14 +253,20 @@ export async function GET(req) {
         SOLVED: row.SOLVED === "Y",
         POLL_OPTIONS: pollOptions,
         USER_VOTED_OPTION_ID: userVotedOptionId,
+        DEPT_NAME: row.DEPT_NAME,
+        ROLE: row.ROLE,
       });
     }
 
-    const nextCursor = posts.length === limit ? posts[posts.length - 1].POST_ID : null;
+    const nextCursor =
+      posts.length === limit ? posts[posts.length - 1].POST_ID : null;
     return NextResponse.json({ posts, nextCursor });
   } catch (err) {
     console.error(err);
-    return NextResponse.json({ error: "Failed to fetch feed" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to fetch feed" },
+      { status: 500 },
+    );
   } finally {
     if (conn) await conn.close();
   }

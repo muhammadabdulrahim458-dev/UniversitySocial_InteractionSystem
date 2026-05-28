@@ -11,11 +11,19 @@ import {
 } from "@/components/posts";
 import { Badge } from "@/components/ui/badge";
 
-export function AnnouncementCard({ data, onLike }) {
+export function AnnouncementCard({ data, onLike ,onSave}) {
   const [liked, setLiked] = useState(data.user_liked);
   const [likes, setLikes] = useState(data.likes);
   const [showComments, setShowComments] = useState(false);
   const [localCommentCount, setLocalCommentCount] = useState(data.comments);
+  const [saved, setSaved] = useState(data.isSaved || false);
+
+
+  const handleSave = () => {
+    onSave?.(data.id, saved);
+    setSaved(!saved);
+  };
+
 
   const handleLike = () => {
     onLike(data.id, liked);
@@ -46,6 +54,9 @@ export function AnnouncementCard({ data, onLike }) {
         author={data.author}
         avatar={data.avatar}
         timestamp={data.timestamp}
+        department={data.department}
+        semester={data.semester}
+        role={data.role}
       />
 
       {/* Announcement extra fields */}
@@ -84,7 +95,8 @@ export function AnnouncementCard({ data, onLike }) {
         onLike={handleLike}
         commentCount={localCommentCount}
         onCommentClick={() => setShowComments(!showComments)}
-        onBookmark={() => {}}
+        onBookmark={handleSave}
+        isBookmarked={saved}
       />
 
       {showComments && (

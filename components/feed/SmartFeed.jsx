@@ -17,51 +17,73 @@ const safeText = (value) => {
   return String(value);
 };
 
-export function SmartFeed() {
+export function SmartFeed({ refreshKey }) {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const fetchPosts = async () => {
-      try {
-        const data = await api.getFeed();
-        console.log("API response:", data); // Debug: check CONTENT is string
+  const fetchPosts = async () => {
+    setLoading(true);
+    try {
+      const data = await api.getFeed();
+      const mapped = (data.posts || []).map((post) => ({
+        id: post.POST_ID,
+        type: post.POST_TYPE,
+        content: safeText(post.CONTENT),
+        author: post.FULL_NAME,
+        avatar: post.PROFILE_PIC_URL,
+        timestamp: post.CREATED_AT,
+        likes: post.LIKE_COUNT,
+        comments: post.COMMENT_COUNT,
+        user_liked: post.user_liked,
+        media: post.MEDIA,
+        title: post.TITLE,
+        deadline: post.DEADLINE,
+        urgent: post.URGENT,
+        eventDate: post.EVENT_DATE,
+        location: post.LOCATION,
+        pollQuestion: post.POLL_QUESTION,
+        score: post.SCORE,
+        solved: post.SOLVED,
+        pollOptions: post.POLL_OPTIONS,
+        userVotedOptionId: post.USER_VOTED_OPTION_ID,
+        userSemester: post.USER_SEMESTER,
+        role: post.ROLE,
+        department: post.DEPT_NAME,
+        // Temporary: default isSaved to false; backend should return is_saved
+        isSaved: false,
+      }));
+      setPosts(mapped);
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to load feed");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-        const mapped = (data.posts || []).map((post) => ({
-          id: post.POST_ID,
-          type: post.POST_TYPE,
-          content: safeText(post.CONTENT),
-          author: post.FULL_NAME,
-          timestamp: post.CREATED_AT,
-          likes: post.LIKE_COUNT,
-          comments: post.COMMENT_COUNT,
-          user_liked: post.user_liked,
-          media: post.MEDIA,
-          title: post.TITLE,
-          semester: post.SEMESTER,
-          deadline: post.DEADLINE,
-          urgent: post.URGENT,
-          eventDate: post.EVENT_DATE,
-          location: post.LOCATION,
-          pollQuestion: post.POLL_QUESTION,
-          score: post.SCORE,
-          solved: post.SOLVED,
-          pollOptions: post.POLL_OPTIONS,
-          userVotedOptionId: post.USER_VOTED_OPTION_ID,
-        }));
-        setPosts(mapped);
-      } catch (err) {
-        console.error(err);
-        toast.error("Failed to load feed");
-      } finally {
-        setLoading(false);
-      }
-    };
+  useEffect(() => {
     fetchPosts();
-  }, []);
+  }, [refreshKey]);
+
+  const handleSave = async (postId, currentSaved) => {
+    try {
+      if (currentSaved) {
+        await api.unsavePost(postId);
+      } else {
+        await api.savePost(postId);
+      }
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === postId ? { ...p, isSaved: !currentSaved } : p,
+        ),
+      );
+      toast.success(currentSaved ? "Removed from saved" : "Saved");
+    } catch (err) {
+      toast.error("Failed to save post");
+    }
+  };
 
   const handleLike = async (postId, isLiked) => {
-    // Optimistic update
     setPosts((prev) =>
       prev.map((post) =>
         post.id === postId
@@ -77,7 +99,6 @@ export function SmartFeed() {
       if (isLiked) await api.unlikePost(postId);
       else await api.likePost(postId);
     } catch (err) {
-      // Rollback on error
       setPosts((prev) =>
         prev.map((post) =>
           post.id === postId
@@ -94,7 +115,7 @@ export function SmartFeed() {
   };
 
   const renderCard = (post) => {
-    const props = { data: post, onLike: handleLike };
+    const props = { data: post, onLike: handleLike, onSave: handleSave };
     switch (post.type) {
       case "Study Material":
         return <StudyMaterialCard key={post.id} {...props} />;
@@ -111,7 +132,7 @@ export function SmartFeed() {
     }
   };
 
-  if (loading) {
+  if (loading && posts.length === 0) {
     return (
       <div className="space-y-6">
         {[1, 2, 3].map((i) => (
@@ -123,7 +144,7 @@ export function SmartFeed() {
 
   if (posts.length === 0) {
     return (
-      <div className="text-center py-20 text-white/50">
+      <div className="text-center py-20 text-muted-foreground">
         No posts yet. Create the first post!
       </div>
     );

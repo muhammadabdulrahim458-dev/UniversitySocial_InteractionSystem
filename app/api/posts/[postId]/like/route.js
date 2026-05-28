@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getConnection } from "@/app/lib/db";
 import { getUserFromRequest } from "@/app/lib/auth";
+import { createNotification } from "@/app/lib/notifications";
 
 // Helper function to safely extract and parse postId from params
 async function getPostId(params) {
@@ -35,6 +36,17 @@ export async function POST(req, { params }) {
       `INSERT INTO LIKES (user_id, post_id) VALUES (:userIdValue, :postIdValue)`,
       [user.USER_ID, postId],
     );
+
+    // --- Notification: notify post author ---
+    const authorResult = await conn.execute(
+      `SELECT author_id FROM POSTS WHERE post_id = :postId`,
+      [postId],
+    );
+    if (authorResult.rows?.length) {
+      const authorId = authorResult.rows[0].AUTHOR_ID;
+      await createNotification(authorId, user.USER_ID, "like", postId);
+    }
+
     await conn.commit();
     return NextResponse.json({ success: true });
   } catch (err) {

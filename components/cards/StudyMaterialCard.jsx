@@ -9,11 +9,17 @@ import {
 } from "@/components/posts";
 import { Badge } from "@/components/ui/badge";
 
-export function StudyMaterialCard({ data, onLike }) {
+export function StudyMaterialCard({ data, onLike ,onSave}) {
   const [liked, setLiked] = useState(data.user_liked);
   const [likes, setLikes] = useState(data.likes);
   const [showComments, setShowComments] = useState(false);
   const [localCommentCount, setLocalCommentCount] = useState(data.comments);
+    const [saved, setSaved] = useState(data.isSaved || false);
+
+    const handleSave = () => {
+      onSave?.(data.id, saved);
+      setSaved(!saved);
+    };
 
   const handleLike = () => {
     onLike(data.id, liked);
@@ -33,6 +39,9 @@ export function StudyMaterialCard({ data, onLike }) {
         author={data.author}
         avatar={data.avatar}
         timestamp={data.timestamp}
+        department={data.department}
+        semester={data.semester}
+        role={data.role}
       />
 
       {/* Study Material extra fields */}
@@ -58,7 +67,8 @@ export function StudyMaterialCard({ data, onLike }) {
         onLike={handleLike}
         commentCount={localCommentCount}
         onCommentClick={() => setShowComments(!showComments)}
-        onBookmark={() => {}}
+        onBookmark={handleSave}
+        isBookmarked={saved}
       />
 
       {showComments && (

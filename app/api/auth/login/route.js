@@ -4,6 +4,7 @@ import { comparePassword, generateToken } from "@/app/lib/auth";
 
 export async function POST(req) {
   const { email, password } = await req.json();
+
   let conn;
   try {
     conn = await getConnection();
@@ -11,6 +12,7 @@ export async function POST(req) {
       `SELECT user_id, password_hash, is_active FROM USERS WHERE email = :email`,
       [email],
     );
+
     if (!result.rows?.length) {
       return NextResponse.json(
         { error: "Invalid credentials" },
@@ -19,12 +21,11 @@ export async function POST(req) {
     }
     const user = result.rows[0];
 
-    // In development, allow login even if not activated (for testing)
-    // In production, enforce active check
+    // Allow login in development even if inactive (or always check)
     const isDev = process.env.NODE_ENV === "development";
     if (!isDev && user.IS_ACTIVE !== "Y") {
       return NextResponse.json(
-        { error: "Email not verified or account deactivated" },
+        { error: "Account not verified or deactivated" },
         { status: 401 },
       );
     }
@@ -46,6 +47,12 @@ export async function POST(req) {
 
     const token = generateToken(user.USER_ID);
     return NextResponse.json({ token, userId: user.USER_ID });
+  } catch (err) {
+    console.error(err);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   } finally {
     if (conn) await conn.close();
   }

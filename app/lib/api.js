@@ -75,8 +75,11 @@ export const api = {
   getFollowing: (userId) => fetchWithAuth(`/users/${userId}/following`),
 
   // Notifications
-  getNotifications: () => fetchWithAuth("/notifications"),
-  markNotificationsRead: (notificationIds) =>
+  getNotifications: (limit = 20, offset = 0, unreadOnly = false) =>
+    fetchWithAuth(
+      `/notifications?limit=${limit}&offset=${offset}&unread=${unreadOnly}`,
+    ),
+  markNotificationsRead: (notificationIds = null) =>
     fetchWithAuth("/notifications/mark-read", {
       method: "PUT",
       body: JSON.stringify({ notificationIds }),
@@ -122,4 +125,5 @@ export const api = {
   unfollowUser: (userId) =>
     fetchWithAuth(`/users/${userId}/follow`, { method: "DELETE" }),
   getUserPosts: (userId) => fetchWithAuth(`/posts?authorId=${userId}`), // we'll implement this endpoint
+  getMe: () => fetchWithAuth("/auth/me"),
 };

@@ -7,7 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { api } from "@/app/lib/api";
 
-export function PollCard({ data, onLike }) {
+export function PollCard({ data, onLike,onSave }) {
   const [liked, setLiked] = useState(data.user_liked);
   const [likes, setLikes] = useState(data.likes);
   const [showComments, setShowComments] = useState(false);
@@ -18,6 +18,9 @@ export function PollCard({ data, onLike }) {
   );
   const [options, setOptions] = useState(data.pollOptions || []);
   const [submitting, setSubmitting] = useState(false);
+
+  const [saved, setSaved] = useState(data.isSaved || false);
+
 
   const totalVotes = options.reduce((sum, opt) => sum + opt.votes, 0);
 
@@ -57,12 +60,21 @@ export function PollCard({ data, onLike }) {
     return (votes / totalVotes) * 100;
   };
 
+
+  const handleSave = () => {
+    onSave?.(data.id, saved);
+    setSaved(!saved);
+  };
+
   return (
     <div className="rounded-3xl border bg-background/60 backdrop-blur-xl shadow-sm overflow-hidden transition-all hover:shadow-md">
       <PostHeader
         author={data.author}
         avatar={data.avatar}
         timestamp={data.timestamp}
+        department={data.department}
+        semester={data.semester}
+        role={data.role}
       />
 
       {/* Poll Question (required) */}
@@ -123,7 +135,8 @@ export function PollCard({ data, onLike }) {
         onLike={handleLike}
         commentCount={localCommentCount}
         onCommentClick={() => setShowComments(!showComments)}
-        onBookmark={() => {}}
+        onBookmark={handleSave}
+        isBookmarked={saved}
       />
 
       {showComments && (

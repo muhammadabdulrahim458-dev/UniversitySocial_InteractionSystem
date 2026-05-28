@@ -12,13 +12,21 @@ import {
 } from "@/components/posts";
 import { Button } from "@/components/ui/button";
 
-export function EventCard({ data, onLike }) {
+export function EventCard({ data, onLike,onSave }) {
   const [liked, setLiked] = useState(data.user_liked);
   const [likes, setLikes] = useState(data.likes);
   const [showComments, setShowComments] = useState(false);
   const [localCommentCount, setLocalCommentCount] = useState(data.comments);
   const [rsvpStatus, setRsvpStatus] = useState(null);
   const [attendees, setAttendees] = useState(data.attendees || 0);
+
+
+  const [saved, setSaved] = useState(data.isSaved || false);
+
+  const handleSave = () => {
+    onSave?.(data.id, saved);
+    setSaved(!saved);
+  };
 
   const handleLike = () => {
     onLike(data.id, liked);
@@ -60,6 +68,9 @@ export function EventCard({ data, onLike }) {
         author={data.author}
         avatar={data.avatar}
         timestamp={data.timestamp}
+        department={data.department}
+        semester={data.semester}
+        role={data.role}
       />
 
       <div className="px-5 pb-2 space-y-3">
@@ -117,7 +128,8 @@ export function EventCard({ data, onLike }) {
         onLike={handleLike}
         commentCount={localCommentCount}
         onCommentClick={() => setShowComments(!showComments)}
-        onBookmark={() => {}}
+        onBookmark={handleSave}
+        isBookmarked={saved}
       />
 
       {showComments && (

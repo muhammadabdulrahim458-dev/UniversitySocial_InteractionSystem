@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { api } from "@/app/lib/api";
 
-export function QuestionCard({ data, onLike, currentUserId }) {
+export function QuestionCard({ data, onLike, currentUserId,onSave }) {
   const [liked, setLiked] = useState(data.user_liked);
   const [likes, setLikes] = useState(data.likes);
   const [showComments, setShowComments] = useState(false);
@@ -22,6 +22,12 @@ export function QuestionCard({ data, onLike, currentUserId }) {
   const [answerText, setAnswerText] = useState("");
   const [submittingAnswer, setSubmittingAnswer] = useState(false);
 
+  const [saved, setSaved] = useState(data.isSaved || false);
+
+  const handleSave = () => {
+    onSave?.(data.id, saved);
+    setSaved(!saved);
+  };
   const isAuthor = currentUserId === data.authorId;
 
   const handleLike = () => {
@@ -120,6 +126,9 @@ export function QuestionCard({ data, onLike, currentUserId }) {
         author={data.author}
         avatar={data.avatar}
         timestamp={data.timestamp}
+        department={data.department}
+        semester={data.semester}
+        role={data.role}
       />
 
       {/* Question metadata: tags, answers count, solved badge */}
@@ -229,7 +238,8 @@ export function QuestionCard({ data, onLike, currentUserId }) {
         onLike={handleLike}
         commentCount={localCommentCount}
         onCommentClick={() => setShowComments(!showComments)}
-        onBookmark={() => {}}
+        onBookmark={handleSave}
+        isBookmarked={saved}
       />
 
       {showComments && (

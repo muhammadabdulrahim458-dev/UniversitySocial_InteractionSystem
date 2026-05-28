@@ -24,7 +24,7 @@ export function verifyToken(token) {
 export async function getUserFromRequest(req) {
   const authHeader = req.headers.get("authorization");
   if (!authHeader?.startsWith("Bearer ")) return null;
-  const token = authHeader.slice(7);
+  const token = authHeader.slice(7);   // slice starts from token skipping the word Bearer
   try {
     const { userId } = verifyToken(token);
     const conn = await getConnection();

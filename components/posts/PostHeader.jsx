@@ -1,13 +1,41 @@
 "use client";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { MoreHorizontal } from "lucide-react";
 
-export function PostHeader({ author, avatar, timestamp }) {
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  MoreHorizontal,
+  GraduationCap,
+  Briefcase,
+  ShieldCheck,
+  Award,
+  Building2,
+  Star,
+  Calendar,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+export function PostHeader({
+  author = "Anonymous",
+  avatar,
+  timestamp,
+  department,
+  semester,
+  role,
+}) {
   const formatDate = (dateStr) => {
-    if (!dateStr) return "recently";
+    if (!dateStr) return "Just now";
     const date = new Date(dateStr);
-    if (isNaN(date.getTime())) return "recently";
-    return date.toLocaleString();
+    if (isNaN(date.getTime())) return "Just now";
+
+    // Clean, readable structural format layout: "25 May, 17:11"
+    const day = date.getDate();
+    const month = date.toLocaleDateString(undefined, { month: "short" });
+    const time = date.toLocaleTimeString(undefined, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+
+    return `${day} ${month}, ${time}`;
   };
 
   const getInitials = (name) => {
@@ -19,25 +47,120 @@ export function PostHeader({ author, avatar, timestamp }) {
       .slice(0, 2);
   };
 
+  const getRoleDetails = () => {
+    switch (role?.toLowerCase()) {
+      case "faculty":
+        return {
+          label: "Faculty",
+          icon: <Award className="w-3.5 h-3.5 text-primary" />,
+          className: "bg-primary/10 text-primary border-primary/20",
+        };
+      case "teacher":
+        return {
+          label: "Teacher",
+          icon: <Star className="w-3.5 h-3.5 text-amber-500" />,
+          className:
+            "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+        };
+      case "dept_head":
+        return {
+          label: "Dept Head",
+          icon: <Building2 className="w-3.5 h-3.5 text-foreground" />,
+          className: "bg-foreground/10 text-foreground border-foreground/20",
+        };
+      case "staff":
+        return {
+          label: "Staff",
+          icon: <Briefcase className="w-3.5 h-3.5 text-muted-foreground" />,
+          className: "bg-muted text-muted-foreground border-border",
+        };
+      case "alumni":
+        return {
+          label: "Alumni",
+          icon: <GraduationCap className="w-3.5 h-3.5 text-primary" />,
+          className: "bg-primary/5 text-primary/90 border-primary/10",
+        };
+      case "admin":
+        return {
+          label: "Admin",
+          icon: <ShieldCheck className="w-3.5 h-3.5 text-destructive" />,
+          className: "bg-destructive/10 text-destructive border-destructive/20",
+        };
+      default:
+        return null;
+    }
+  };
+
+  const roleDetails = getRoleDetails();
+
   return (
-    <div className="flex items-start justify-between p-5">
-      <div className="flex items-center gap-3">
-        <Avatar className="w-11 h-11">
-          <AvatarImage src={avatar} alt={author} />
-          <AvatarFallback className="bg-primary/10 text-primary">
-            {getInitials(author)}
-          </AvatarFallback>
-        </Avatar>
-        <div>
-          <h3 className="font-semibold text-sm leading-none">{author}</h3>
-          <p className="text-xs text-muted-foreground mt-1">
-            {formatDate(timestamp)}
-          </p>
+    <div className="p-5 mb-4 border-b border-border/40 bg-card">
+      <div className="flex items-start justify-between gap-4">
+        {/* Main Identity Area */}
+        <div className="flex items-center gap-4 min-w-0">
+          {/* Scaled Avatar Element */}
+          <Avatar className="w-12 h-12 ring-2 ring-border/40 shrink-0 shadow-sm">
+            <AvatarImage src={avatar} alt={author} />
+            <AvatarFallback className="bg-primary/10 text-primary text-sm font-semibold">
+              {getInitials(author)}
+            </AvatarFallback>
+          </Avatar>
+
+          <div className="min-w-0 space-y-1.5">
+            {/* Header / Name Block */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h3 className="font-semibold text-base sm:text-lg text-foreground tracking-tight truncate max-w-[200px] sm:max-w-[320px]">
+                {author}
+              </h3>
+
+              {roleDetails && (
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border uppercase tracking-wider shadow-sm transition-colors ${roleDetails.className}`}
+                >
+                  {roleDetails.icon}
+                  {roleDetails.label}
+                </span>
+              )}
+            </div>
+
+            {/* Redesigned Structural Metadata row */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+              {/* Clean Date Badge */}
+              <div className="flex items-center gap-1 font-medium text-foreground/90 bg-muted px-2 py-0.5 rounded-md">
+                <Calendar className="w-3 h-3 text-muted-foreground" />
+                <time>{formatDate(timestamp)}</time>
+              </div>
+
+              {/* Department Block */}
+              {department && (
+                <span
+                  className="font-medium text-muted-foreground/90 tracking-wide truncate max-w-[150px] sm:max-w-[240px]"
+                  title={department}
+                >
+                  {department}
+                </span>
+              )}
+
+              {/* Semester Context pill */}
+              {semester && (
+                <span className="inline-flex items-center px-2 py-0.5 bg-secondary text-secondary-foreground text-[11px] font-medium rounded">
+                  {semester} Semester
+                </span>
+              )}
+            </div>
+          </div>
         </div>
+
+        {/* Header Action Controls */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="w-9 h-9 rounded-full text-muted-foreground hover:text-foreground shrink-0 transition-colors"
+          aria-label="More options"
+        >
+          <MoreHorizontal className="w-5 h-5" />
+        </Button>
       </div>
-      <button className="p-2 rounded-full hover:bg-muted transition-colors">
-        <MoreHorizontal size={18} />
-      </button>
     </div>
   );
 }

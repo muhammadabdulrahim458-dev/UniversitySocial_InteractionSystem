@@ -10,11 +10,17 @@ import {
   PostActions,
 } from "@/components/posts";
 
-export function GeneralPostCard({ data, onLike }) {
+export function GeneralPostCard({ data, onLike, onSave }) {
   const [liked, setLiked] = useState(data.user_liked);
   const [likes, setLikes] = useState(data.likes);
   const [showComments, setShowComments] = useState(false);
   const [localCommentCount, setLocalCommentCount] = useState(data.comments);
+  const [saved, setSaved] = useState(data.isSaved || false);
+
+  const handleSave = () => {
+    onSave?.(data.id, saved);
+    setSaved(!saved);
+  };
 
   const handleLike = () => {
     onLike(data.id, liked);
@@ -36,6 +42,9 @@ export function GeneralPostCard({ data, onLike }) {
         author={data.author}
         avatar={data.avatar}
         timestamp={data.timestamp}
+        department={data.department}
+        semester={data.semester}
+        role={data.role}
       />
       <PostContent>{data.content}</PostContent>
 
@@ -49,7 +58,8 @@ export function GeneralPostCard({ data, onLike }) {
         onLike={handleLike}
         commentCount={localCommentCount}
         onCommentClick={() => setShowComments(!showComments)}
-        onBookmark={() => {}}
+        onBookmark={handleSave}
+        isBookmarked={saved}
       />
 
       {showComments && (
