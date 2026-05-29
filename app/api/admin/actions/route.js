@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { getConnection } from "@/app/lib/db";
 import { getUserFromRequest } from "@/app/lib/auth";
-import oracledb from "oracledb";
 
 export async function POST(req) {
   const admin = await getUserFromRequest(req);
@@ -9,15 +8,14 @@ export async function POST(req) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const { targetType, targetId, action, reason, expiryDays } = await req.json();
-  // targetType: 'POST', 'COMMENT', 'USER'
-  // action: 'HIDE', 'WARN', 'MUTE', 'SUSPEND', 'BAN'
+  const { reportId, targetType, targetId, action, reason, expiryDays } =
+    await req.json();
 
   let conn;
   try {
     conn = await getConnection();
 
-    // Log the action
+    // Log action
     const expiryDate = expiryDays
       ? `SYSTIMESTAMP + INTERVAL '${expiryDays}' DAY`
       : null;
@@ -33,39 +31,63 @@ export async function POST(req) {
       },
     );
 
-    // Apply the action on the target
+    // Update report status if provided
+    if (reportId) {
+      await conn.execute(
+        `UPDATE REPORTS SET status = 'REVIEWED' WHERE report_id = :ridVal`,
+        [reportId],
+      );
+    }
+
+    // Apply action
     if (targetType === "POST") {
       if (action === "HIDE") {
         await conn.execute(
-          `UPDATE POSTS SET is_deleted = 'Y' WHERE post_id = :id`,
+          `UPDATE POSTS SET is_deleted = 'Y' WHERE post_id = :pidVal`,
           [targetId],
         );
       }
     } else if (targetType === "COMMENT") {
       if (action === "HIDE") {
-        await conn.execute(
-          `UPDATE COMMENTS SET is_deleted = 'Y' WHERE comment_id = :id`,
+        const commentInfo = await conn.execute(
+          `SELECT post_id, parent_comment_id FROM COMMENTS WHERE comment_id = :cidVal`,
           [targetId],
         );
+        await conn.execute(
+          `UPDATE COMMENTS SET is_deleted = 'Y' WHERE comment_id = :cidVal`,
+          [targetId],
+        );
+        if (
+          commentInfo.rows.length &&
+          commentInfo.rows[0].PARENT_COMMENT_ID === null
+        ) {
+          await conn.execute(
+            `UPDATE POSTS SET comment_count = comment_count - 1 WHERE post_id = :postIdVal`,
+            [commentInfo.rows[0].POST_ID],
+          );
+        }
       }
     } else if (targetType === "USER") {
       if (action === "WARN") {
-        // Insert a notification for the user
         await conn.execute(
           `INSERT INTO NOTIFICATIONS (user_id, actor_id, type, reference_id)
-           VALUES (:uid, :adminId, 'warning', NULL)`,
-          [targetId, admin.USER_ID],
+           VALUES (:userIdVal, :actorIdVal, 'warning', :refIdVal)`,
+          {
+            userIdVal: targetId,
+            actorIdVal: admin.USER_ID,
+            refIdVal: reportId || null,
+          },
         );
       } else if (action === "MUTE") {
-        // Set expiry in USERS? Add a muted_until column if needed – here we just log.
+        // Optional: implement mute logic
       } else if (action === "SUSPEND") {
         await conn.execute(
-          `UPDATE USERS SET is_active = 'N' WHERE user_id = :id`,
+          `UPDATE USERS SET is_active = 'N' WHERE user_id = :userIdVal`,
           [targetId],
         );
       } else if (action === "BAN") {
         await conn.execute(
-          `UPDATE USERS SET is_active = 'N', role = 'banned' WHERE user_id = :id`,
+          `UPDATE USERS SET is_active = 'N', role = 'banned' WHERE user_id = :userIdVal`,
           [targetId],
         );
       }
@@ -73,6 +95,9 @@ export async function POST(req) {
 
     await conn.commit();
     return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error(err);
+    return NextResponse.json({ error: "Action failed" }, { status: 500 });
   } finally {
     if (conn) await conn.close();
   }

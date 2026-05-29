@@ -10,6 +10,7 @@ import {
   PostActions,
 } from "@/components/posts";
 import { Badge } from "@/components/ui/badge";
+import { ReportModal } from "../ui/ReportModal";
 
 export function AnnouncementCard({ data, onLike ,onSave}) {
   const [liked, setLiked] = useState(data.user_liked);
@@ -17,6 +18,10 @@ export function AnnouncementCard({ data, onLike ,onSave}) {
   const [showComments, setShowComments] = useState(false);
   const [localCommentCount, setLocalCommentCount] = useState(data.comments);
   const [saved, setSaved] = useState(data.isSaved || false);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const handleReport = () => {
+    setReportModalOpen(true);
+  };
 
 
   const handleSave = () => {
@@ -57,6 +62,8 @@ export function AnnouncementCard({ data, onLike ,onSave}) {
         department={data.department}
         semester={data.semester}
         role={data.role}
+        onReport={handleReport}
+        postId={data.id}
       />
 
       {/* Announcement extra fields */}
@@ -109,6 +116,12 @@ export function AnnouncementCard({ data, onLike ,onSave}) {
           />
         </div>
       )}
+      <ReportModal
+                    open={reportModalOpen}
+                    onOpenChange={setReportModalOpen}
+                    targetType="post"
+                    targetId={data.id}
+                  />
     </div>
   );
 }

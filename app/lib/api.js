@@ -114,7 +114,6 @@ export const api = {
       body: JSON.stringify({ optionId }),
     }),
   // lib/api.js
-  getUserProfile: (userId) => fetchWithAuth(`/users/${userId}`),
   updateUserProfile: (userId, data) =>
     fetchWithAuth(`/users/${userId}`, {
       method: "PUT",
@@ -126,4 +125,23 @@ export const api = {
     fetchWithAuth(`/users/${userId}/follow`, { method: "DELETE" }),
   getUserPosts: (userId) => fetchWithAuth(`/posts?authorId=${userId}`), // we'll implement this endpoint
   getMe: () => fetchWithAuth("/auth/me"),
+  getStats: () => fetchWithAuth("/admin/stats"),
+  getReports: () => fetchWithAuth("/admin/reports"),
+  getLogs: () => fetchWithAuth("/admin/logs"),
+  getUsers: (search = "") => fetchWithAuth(`/admin/users?search=${search}`),
+  getHidden: () => fetchWithAuth("/admin/hidden"),
+  restoreItem: (targetType, targetId) =>
+    fetchWithAuth("/admin/restore", {
+      method: "POST",
+      body: JSON.stringify({ targetType, targetId }),
+    }),
+  takeAction: (data) =>
+    fetchWithAuth("/admin/actions", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  promoteUser: (userId) =>
+    fetchWithAuth(`/admin/users/${userId}/promote`, {
+      method: "POST",
+    }),
 };

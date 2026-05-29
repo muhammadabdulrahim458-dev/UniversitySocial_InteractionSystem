@@ -10,8 +10,17 @@ import {
   Building2,
   Star,
   Calendar,
+  Flag,
+  Link,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { toast } from "sonner";
 
 export function PostHeader({
   author = "Anonymous",
@@ -20,13 +29,13 @@ export function PostHeader({
   department,
   semester,
   role,
+  onReport, // callback to open report modal
+  postId, // needed for copy link
 }) {
   const formatDate = (dateStr) => {
     if (!dateStr) return "Just now";
     const date = new Date(dateStr);
     if (isNaN(date.getTime())) return "Just now";
-
-    // Clean, readable structural format layout: "25 May, 17:11"
     const day = date.getDate();
     const month = date.toLocaleDateString(undefined, { month: "short" });
     const time = date.toLocaleTimeString(undefined, {
@@ -34,7 +43,6 @@ export function PostHeader({
       minute: "2-digit",
       hour12: false,
     });
-
     return `${day} ${month}, ${time}`;
   };
 
@@ -91,14 +99,20 @@ export function PostHeader({
     }
   };
 
+  const copyLink = () => {
+    if (postId) {
+      const url = `${window.location.origin}/feed?postId=${postId}`;
+      navigator.clipboard.writeText(url);
+      toast.success("Link copied to clipboard");
+    }
+  };
+
   const roleDetails = getRoleDetails();
 
   return (
     <div className="p-5 mb-4 border-b border-border/40 bg-card">
       <div className="flex items-start justify-between gap-4">
-        {/* Main Identity Area */}
         <div className="flex items-center gap-4 min-w-0">
-          {/* Scaled Avatar Element */}
           <Avatar className="w-12 h-12 ring-2 ring-border/40 shrink-0 shadow-sm">
             <AvatarImage src={avatar} alt={author} />
             <AvatarFallback className="bg-primary/10 text-primary text-sm font-semibold">
@@ -107,12 +121,10 @@ export function PostHeader({
           </Avatar>
 
           <div className="min-w-0 space-y-1.5">
-            {/* Header / Name Block */}
             <div className="flex flex-wrap items-center gap-2.5">
               <h3 className="font-semibold text-base sm:text-lg text-foreground tracking-tight truncate max-w-[200px] sm:max-w-[320px]">
                 {author}
               </h3>
-
               {roleDetails && (
                 <span
                   className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border uppercase tracking-wider shadow-sm transition-colors ${roleDetails.className}`}
@@ -123,15 +135,11 @@ export function PostHeader({
               )}
             </div>
 
-            {/* Redesigned Structural Metadata row */}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-              {/* Clean Date Badge */}
               <div className="flex items-center gap-1 font-medium text-foreground/90 bg-muted px-2 py-0.5 rounded-md">
                 <Calendar className="w-3 h-3 text-muted-foreground" />
                 <time>{formatDate(timestamp)}</time>
               </div>
-
-              {/* Department Block */}
               {department && (
                 <span
                   className="font-medium text-muted-foreground/90 tracking-wide truncate max-w-[150px] sm:max-w-[240px]"
@@ -140,8 +148,6 @@ export function PostHeader({
                   {department}
                 </span>
               )}
-
-              {/* Semester Context pill */}
               {semester && (
                 <span className="inline-flex items-center px-2 py-0.5 bg-secondary text-secondary-foreground text-[11px] font-medium rounded">
                   {semester} Semester
@@ -151,15 +157,28 @@ export function PostHeader({
           </div>
         </div>
 
-        {/* Header Action Controls */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="w-9 h-9 rounded-full text-muted-foreground hover:text-foreground shrink-0 transition-colors"
-          aria-label="More options"
-        >
-          <MoreHorizontal className="w-5 h-5" />
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="w-9 h-9 rounded-full text-muted-foreground hover:text-foreground shrink-0 transition-colors"
+              aria-label="More options"
+            >
+              <MoreHorizontal className="w-5 h-5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem onClick={onReport}>
+              <Flag className="mr-2 h-4 w-4" />
+              Report post
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={copyLink}>
+              <Link className="mr-2 h-4 w-4" />
+              Copy link
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </div>
   );

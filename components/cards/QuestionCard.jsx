@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { api } from "@/app/lib/api";
+import { ReportModal } from "../ui/ReportModal";
 
 export function QuestionCard({ data, onLike, currentUserId,onSave }) {
   const [liked, setLiked] = useState(data.user_liked);
@@ -21,8 +22,12 @@ export function QuestionCard({ data, onLike, currentUserId,onSave }) {
   const [showAnswerBox, setShowAnswerBox] = useState(false);
   const [answerText, setAnswerText] = useState("");
   const [submittingAnswer, setSubmittingAnswer] = useState(false);
-
   const [saved, setSaved] = useState(data.isSaved || false);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  
+  const handleReport = () => {
+     setReportModalOpen(true);
+   };
 
   const handleSave = () => {
     onSave?.(data.id, saved);
@@ -129,6 +134,8 @@ export function QuestionCard({ data, onLike, currentUserId,onSave }) {
         department={data.department}
         semester={data.semester}
         role={data.role}
+        onReport={handleReport}
+        postId={data.id}
       />
 
       {/* Question metadata: tags, answers count, solved badge */}
@@ -252,6 +259,12 @@ export function QuestionCard({ data, onLike, currentUserId,onSave }) {
           />
         </div>
       )}
+       <ReportModal
+              open={reportModalOpen}
+              onOpenChange={setReportModalOpen}
+              targetType="post"
+              targetId={data.id}
+            />
     </div>
   );
 }

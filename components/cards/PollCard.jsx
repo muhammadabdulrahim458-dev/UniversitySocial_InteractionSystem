@@ -6,6 +6,7 @@ import { PostHeader, PostContent, PostActions } from "@/components/posts";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { api } from "@/app/lib/api";
+import { ReportModal } from "../ui/ReportModal";
 
 export function PollCard({ data, onLike,onSave }) {
   const [liked, setLiked] = useState(data.user_liked);
@@ -23,6 +24,10 @@ export function PollCard({ data, onLike,onSave }) {
 
 
   const totalVotes = options.reduce((sum, opt) => sum + opt.votes, 0);
+   const [reportModalOpen, setReportModalOpen] = useState(false);
+   const handleReport = () => {
+     setReportModalOpen(true);
+   };
 
   const handleLike = () => {
     onLike(data.id, liked);
@@ -75,6 +80,8 @@ export function PollCard({ data, onLike,onSave }) {
         department={data.department}
         semester={data.semester}
         role={data.role}
+        onReport={handleReport}
+        postId={data.id}
       />
 
       {/* Poll Question (required) */}
@@ -149,6 +156,12 @@ export function PollCard({ data, onLike,onSave }) {
           />
         </div>
       )}
+      <ReportModal
+                    open={reportModalOpen}
+                    onOpenChange={setReportModalOpen}
+                    targetType="post"
+                    targetId={data.id}
+                  />
     </div>
   );
 }

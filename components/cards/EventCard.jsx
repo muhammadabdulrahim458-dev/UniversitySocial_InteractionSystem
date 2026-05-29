@@ -11,6 +11,7 @@ import {
   PostActions,
 } from "@/components/posts";
 import { Button } from "@/components/ui/button";
+import { ReportModal } from "../ui/ReportModal";
 
 export function EventCard({ data, onLike,onSave }) {
   const [liked, setLiked] = useState(data.user_liked);
@@ -19,6 +20,10 @@ export function EventCard({ data, onLike,onSave }) {
   const [localCommentCount, setLocalCommentCount] = useState(data.comments);
   const [rsvpStatus, setRsvpStatus] = useState(null);
   const [attendees, setAttendees] = useState(data.attendees || 0);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const handleReport = () => {
+    setReportModalOpen(true);
+  };
 
 
   const [saved, setSaved] = useState(data.isSaved || false);
@@ -71,6 +76,8 @@ export function EventCard({ data, onLike,onSave }) {
         department={data.department}
         semester={data.semester}
         role={data.role}
+        onReport={handleReport}
+        postId={data.id}
       />
 
       <div className="px-5 pb-2 space-y-3">
@@ -142,6 +149,12 @@ export function EventCard({ data, onLike,onSave }) {
           />
         </div>
       )}
+      <ReportModal
+                    open={reportModalOpen}
+                    onOpenChange={setReportModalOpen}
+                    targetType="post"
+                    targetId={data.id}
+                  />
     </div>
   );
 }

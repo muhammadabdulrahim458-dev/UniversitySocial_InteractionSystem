@@ -7,7 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
-import { FaReply, FaTrash, FaTimes } from "react-icons/fa";
+import { FaReply, FaTrash, FaTimes, FaFlag } from "react-icons/fa";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ReportModal } from "../ui/ReportModal";
 
 export function CommentSection({
   postId,
@@ -20,6 +27,7 @@ export function CommentSection({
   const [newComment, setNewComment] = useState("");
   const [replyTo, setReplyTo] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [reportCommentId, setReportCommentId] = useState(null);
 
   const fetchComments = async () => {
     try {
@@ -82,6 +90,10 @@ export function CommentSection({
     }
   };
 
+  const handleReport = (commentId) => {
+    setReportCommentId(commentId);
+  };
+
   const formatTime = (dateStr) => {
     if (!dateStr) return "recently";
     const date = new Date(dateStr);
@@ -124,14 +136,35 @@ export function CommentSection({
                     {formatTime(comment.created_at)}
                   </p>
                 </div>
-                {comment.can_delete && (
-                  <button
-                    onClick={() => handleDelete(comment.comment_id)}
-                    className="rounded-full p-2 transition-colors hover:bg-muted"
-                  >
-                    <FaTrash size={12} />
-                  </button>
-                )}
+                <div className="flex items-center gap-1">
+                  {comment.can_delete && (
+                    <button
+                      onClick={() => handleDelete(comment.comment_id)}
+                      className="rounded-full p-2 transition-colors hover:bg-muted"
+                      aria-label="Delete comment"
+                    >
+                      <FaTrash size={12} />
+                    </button>
+                  )}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        className="rounded-full p-2 transition-colors hover:bg-muted"
+                        aria-label="More options"
+                      >
+                        <FaFlag size={12} />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        onClick={() => handleReport(comment.comment_id)}
+                      >
+                        <FaFlag className="mr-2 h-3 w-3" />
+                        Report comment
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
               </div>
               <p className="mt-3 text-sm leading-6 text-foreground/90 whitespace-pre-wrap">
                 {comment.content}
@@ -168,65 +201,71 @@ export function CommentSection({
   }
 
   return (
-    <div className="mt-6 border-t pt-6">
-      {/* Header with close button */}
-      <div className="mb-5 flex items-center justify-between">
-        <h4 className="text-sm font-semibold">Comments ({commentCount})</h4>
-        {onClose && (
-          <button
-            onClick={onClose}
-            className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            aria-label="Close comments"
-          >
-            <FaTimes size={16} />
-          </button>
-        )}
-      </div>
-
-      {/* Comments list */}
-      <div className="space-y-5 max-h-[500px] overflow-y-auto pr-1">
-        {commentTree.length > 0 ? (
-          commentTree.map((c) => renderComment(c))
-        ) : (
-          <div className="rounded-2xl border border-dashed p-6 text-center">
-            <p className="text-sm text-muted-foreground">
-              No comments yet. Start the discussion.
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* Input area */}
-      <div className="mt-6 space-y-3">
-        {replyTo && (
-          <div className="flex items-center justify-between rounded-xl border px-3 py-2 text-xs">
-            <span className="text-muted-foreground">
-              Replying to{" "}
-              <span className="font-medium text-foreground">
-                {replyTo.author}
-              </span>
-            </span>
+    <>
+      <div className="mt-6 border-t pt-6">
+        <div className="mb-5 flex items-center justify-between">
+          <h4 className="text-sm font-semibold">Comments ({commentCount})</h4>
+          {onClose && (
             <button
-              onClick={() => setReplyTo(null)}
-              className="text-muted-foreground hover:text-foreground"
+              onClick={onClose}
+              className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              aria-label="Close comments"
             >
-              Cancel
+              <FaTimes size={16} />
             </button>
+          )}
+        </div>
+
+        <div className="space-y-5 max-h-[500px] overflow-y-auto pr-1">
+          {commentTree.length > 0 ? (
+            commentTree.map((c) => renderComment(c))
+          ) : (
+            <div className="rounded-2xl border border-dashed p-6 text-center">
+              <p className="text-sm text-muted-foreground">
+                No comments yet. Start the discussion.
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-6 space-y-3">
+          {replyTo && (
+            <div className="flex items-center justify-between rounded-xl border px-3 py-2 text-xs">
+              <span className="text-muted-foreground">
+                Replying to{" "}
+                <span className="font-medium text-foreground">
+                  {replyTo.author}
+                </span>
+              </span>
+              <button
+                onClick={() => setReplyTo(null)}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+          <Textarea
+            placeholder={replyTo ? "Write a reply..." : "Write a comment..."}
+            value={newComment}
+            onChange={(e) => setNewComment(e.target.value)}
+            rows={3}
+            className="resize-none rounded-2xl"
+          />
+          <div className="flex justify-end">
+            <Button onClick={handleSubmit} disabled={submitting}>
+              {submitting ? "Posting..." : replyTo ? "Reply" : "Comment"}
+            </Button>
           </div>
-        )}
-        <Textarea
-          placeholder={replyTo ? "Write a reply..." : "Write a comment..."}
-          value={newComment}
-          onChange={(e) => setNewComment(e.target.value)}
-          rows={3}
-          className="resize-none rounded-2xl"
-        />
-        <div className="flex justify-end">
-          <Button onClick={handleSubmit} disabled={submitting}>
-            {submitting ? "Posting..." : replyTo ? "Reply" : "Comment"}
-          </Button>
         </div>
       </div>
-    </div>
+
+      <ReportModal
+        open={!!reportCommentId}
+        onOpenChange={() => setReportCommentId(null)}
+        targetType="comment"
+        targetId={reportCommentId}
+      />
+    </>
   );
 }

@@ -39,20 +39,22 @@ export function NotificationPopover() {
     }
   }, [open, fetchNotifications]);
 
-  const getNotificationText = (notif) => {
-    switch (notif.type) {
-      case "like":
-        return `${notif.actor.fullName} liked your post.`;
-      case "comment":
-        return `${notif.actor.fullName} commented on your post.`;
-      case "follow":
-        return `${notif.actor.fullName} started following you.`;
-      case "mention":
-        return `${notif.actor.fullName} mentioned you in a post.`;
-      default:
-        return `${notif.actor.fullName} interacted with you.`;
-    }
-  };
+ const getNotificationText = (notif) => {
+   switch (notif.type) {
+     case "like":
+       return `${notif.actor.fullName} liked your post.`;
+     case "comment":
+       return `${notif.actor.fullName} commented on your post.`;
+     case "follow":
+       return `${notif.actor.fullName} started following you.`;
+     case "mention":
+       return `${notif.actor.fullName} mentioned you in a post.`;
+     case "warning":
+       return `⚠️ ${notif.actor.fullName} issued a warning. ${notif.referenceId ? `Reference: ${notif.referenceId}` : ""}`;
+     default:
+       return `${notif.actor.fullName} interacted with you.`;
+   }
+ };
 
   const handleNotificationClick = async (notif) => {
     if (!notif.isRead) {
