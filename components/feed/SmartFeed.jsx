@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { api } from "@/app/lib/api";
 import { GeneralPostCard } from "@/components/cards/GeneralPostCard";
 import { StudyMaterialCard } from "@/components/cards/StudyMaterialCard";
@@ -17,13 +17,12 @@ const safeText = (value) => {
   return String(value);
 };
 
-export function SmartFeed({ refreshKey }) {
+export function SmartFeed({ refreshKey, highlightPostId, filterType = "All" }) {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState(null);
 
   useEffect(() => {
-    // Get current user ID from localStorage (set after login)
     const userId = localStorage.getItem("userId");
     if (userId) setCurrentUserId(parseInt(userId));
   }, []);
@@ -32,6 +31,23 @@ export function SmartFeed({ refreshKey }) {
     setPosts((prev) => prev.filter((p) => p.id !== postId));
     toast.success("Post deleted");
   };
+
+  // Filter posts based on selected tab
+  const filteredPosts = useMemo(() => {
+    if (filterType === "All") return posts;
+
+    // Map tab labels to actual post.type values
+    const typeMap = {
+      Materials: "Study Material",
+      Events: "Event",
+      Questions: "Question",
+      Announcements: "Announcement",
+      Polls: "Poll",
+    };
+    const targetType = typeMap[filterType] || filterType;
+
+    return posts.filter((post) => post.type === targetType);
+  }, [posts, filterType]);
 
   const fetchPosts = async () => {
     setLoading(true);
@@ -61,8 +77,8 @@ export function SmartFeed({ refreshKey }) {
         userSemester: post.USER_SEMESTER,
         role: post.ROLE,
         department: post.DEPT_NAME,
-        authorId: post.AUTHOR_ID, // ✅ added
-        isFollowing: post.IS_FOLLOWING === 1, // ✅ added
+        authorId: post.AUTHOR_ID,
+        isFollowing: post.IS_FOLLOWING === 1,
         isSaved: false,
       }));
       setPosts(mapped);
@@ -78,13 +94,30 @@ export function SmartFeed({ refreshKey }) {
     fetchPosts();
   }, [refreshKey]);
 
+  // Scroll to highlighted post (only if it exists in the current filtered view)
+  useEffect(() => {
+    if (!loading && highlightPostId && posts.length > 0) {
+      const element = document.getElementById(`post-${highlightPostId}`);
+      if (element) {
+        element.scrollIntoView({ behavior: "smooth", block: "center" });
+        element.classList.add(
+          "ring-2",
+          "ring-primary",
+          "shadow-lg",
+          "transition-all",
+          "duration-300",
+        );
+        setTimeout(() => {
+          element.classList.remove("ring-2", "ring-primary", "shadow-lg");
+        }, 3000);
+      }
+    }
+  }, [loading, highlightPostId, posts]);
+
   const handleSave = async (postId, currentSaved) => {
     try {
-      if (currentSaved) {
-        await api.unsavePost(postId);
-      } else {
-        await api.savePost(postId);
-      }
+      if (currentSaved) await api.unsavePost(postId);
+      else await api.savePost(postId);
       setPosts((prev) =>
         prev.map((p) =>
           p.id === postId ? { ...p, isSaved: !currentSaved } : p,
@@ -151,6 +184,7 @@ export function SmartFeed({ refreshKey }) {
     }
   };
 
+  // Loading skeleton (only on first fetch)
   if (loading && posts.length === 0) {
     return (
       <div className="space-y-6">
@@ -161,6 +195,7 @@ export function SmartFeed({ refreshKey }) {
     );
   }
 
+  // No posts at all after loading
   if (posts.length === 0) {
     return (
       <div className="text-center py-20 text-muted-foreground">
@@ -169,5 +204,23 @@ export function SmartFeed({ refreshKey }) {
     );
   }
 
-  return <div className="space-y-6">{posts.map(renderCard)}</div>;
+  // Filtered list is empty (but there are other types of posts)
+  if (filteredPosts.length === 0) {
+    return (
+      <div className="text-center py-20 text-muted-foreground">
+        No {filterType.toLowerCase()} posts found.
+      </div>
+    );
+  }
+
+  // Render filtered posts
+  return (
+    <div className="space-y-6">
+      {filteredPosts.map((post) => (
+        <div key={post.id} id={`post-${post.id}`}>
+          {renderCard(post)}
+        </div>
+      ))}
+    </div>
+  );
 }

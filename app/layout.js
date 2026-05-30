@@ -3,6 +3,7 @@ import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { Toaster } from "sonner";
 import SmoothScroll from "@/components/SmoothScroll";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,10 +33,10 @@ export default function RootLayout({ children }) {
           enableSystem
           disableTransitionOnChange
         >
-          <SmoothScroll/>
-          {children}
+          <SmoothScroll />
+          <TooltipProvider>{children}</TooltipProvider>
         </ThemeProvider>
-        <Toaster/>
+        <Toaster />
       </body>
     </html>
   );

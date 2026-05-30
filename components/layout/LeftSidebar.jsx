@@ -1,5 +1,5 @@
-// components/layout/LeftSidebar.jsx
 "use client";
+
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
@@ -14,6 +14,7 @@ import {
   Shield,
   ChevronLeft,
   ChevronRight,
+  Plus, // <-- add Plus icon
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +27,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const navItems = [
   { icon: Home, label: "Home", href: "/feed" },
@@ -35,7 +42,8 @@ const navItems = [
   { icon: Settings, label: "Settings", href: "/settings" },
 ];
 
-export function LeftSidebar({ onClose }) {
+export function LeftSidebar({ onClose, onCreateClick }) {
+  // accept onCreateClick
   const pathname = usePathname();
   const router = useRouter();
   const [userId, setUserId] = useState(null);
@@ -71,199 +79,183 @@ export function LeftSidebar({ onClose }) {
   };
 
   const toggleSidebar = () => setCollapsed(!collapsed);
+  const handleLinkClick = () => onClose && onClose();
 
-  const handleLinkClick = () => {
-    if (onClose) onClose(); // close mobile sheet
+  // Render nav links including the new "Create" button
+  const renderNavLinks = (isMobile = false) => {
+    const allItems = [...navItems];
+
+    if (userId) {
+      allItems.push({
+        icon: User,
+        label: "Profile",
+        href: `/profile/${userId}`,
+      });
+    }
+    if (isAdmin) {
+      allItems.push({ icon: Shield, label: "Admin", href: "/admin" });
+    }
+
+    return (
+      <TooltipProvider delayDuration={0} skipDelayDuration={0}>
+        <nav className="flex flex-col space-y-1 px-2 py-3 flex-1">
+          {/* Create button - always visible */}
+          <Button
+            variant="ghost"
+            className={`w-full justify-start gap-4 font-medium transition-all duration-200 text-muted-foreground hover:text-foreground ${
+              !(isMobile || !collapsed)
+                ? "justify-center px-0 h-10 w-10 mx-auto"
+                : "px-3"
+            }`}
+            onClick={() => {
+              if (onCreateClick) onCreateClick();
+              handleLinkClick(); // close sidebar on mobile
+            }}
+          >
+            <Plus size={20} className="text-primary" />
+            {(isMobile || !collapsed) && <span>Create</span>}
+          </Button>
+
+          {/* Divider */}
+          <div className="h-px bg-border/40 my-2" />
+
+          {allItems.map((item) => {
+            const isActive = pathname === item.href;
+            const showLabel = isMobile || !collapsed;
+
+            const linkButton = (
+              <Button
+                variant={isActive ? "secondary" : "ghost"}
+                className={`w-full justify-start gap-4 font-medium transition-all duration-200 ${
+                  isActive
+                    ? "bg-secondary font-semibold text-secondary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                } ${!showLabel ? "justify-center px-0 h-10 w-10 mx-auto" : "px-3"}`}
+              >
+                <item.icon
+                  size={20}
+                  className={isActive ? "text-primary" : ""}
+                />
+                {showLabel && <span>{item.label}</span>}
+              </Button>
+            );
+
+            return (
+              <Link key={item.href} href={item.href} onClick={handleLinkClick}>
+                {!showLabel ? (
+                  <Tooltip side="right">
+                    <TooltipTrigger asChild>{linkButton}</TooltipTrigger>
+                    <TooltipContent side="right" className="font-medium">
+                      {item.label}
+                    </TooltipContent>
+                  </Tooltip>
+                ) : (
+                  linkButton
+                )}
+              </Link>
+            );
+          })}
+        </nav>
+      </TooltipProvider>
+    );
   };
 
-  const linkClasses = (isActive) =>
-    `w-full justify-start gap-3 transition-all ${
-      collapsed ? "justify-center px-2" : ""
-    } ${isActive ? "bg-primary/20 text-primary" : ""}`;
+  const logoutButton = (isMobile = false) => {
+    const showLabel = isMobile || !collapsed;
+    const btn = (
+      <Button
+        variant="ghost"
+        className={`w-full justify-start gap-4 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors duration-200 ${
+          !showLabel ? "justify-center px-0 h-10 w-10 mx-auto" : "px-3"
+        }`}
+        onClick={() => setLogoutDialogOpen(true)}
+      >
+        <LogOut size={20} />
+        {showLabel && <span>Logout</span>}
+      </Button>
+    );
 
-  // Desktop view (with collapse)
+    return !showLabel ? (
+      <TooltipProvider>
+        <Tooltip side="right">
+          <TooltipTrigger asChild>{btn}</TooltipTrigger>
+          <TooltipContent side="right" className="font-medium">
+            Logout
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    ) : (
+      btn
+    );
+  };
+
+  const logoutDialog = (
+    <AlertDialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Are you sure you want to log out?</AlertDialogTitle>
+          <AlertDialogDescription>
+            You will be safely signed out and redirected back to the login
+            screen.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={handleLogout}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          >
+            Logout
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+
+  // Desktop View
   if (!onClose) {
     return (
       <>
         <aside
-          className={`hidden md:flex flex-col sticky top-16 h-[calc(100vh-4rem)] border-r border-border bg-background/50 backdrop-blur-md transition-all duration-300 ${
-            collapsed ? "w-20" : "w-72"
+          className={`hidden md:flex flex-col sticky top-16 h-[calc(100vh-4rem)] border-r border-border bg-background/60 backdrop-blur-md transition-all duration-300 z-20 ${
+            collapsed ? "w-16" : "w-64"
           }`}
         >
-          <div className="flex justify-end p-2 border-b border-border/50">
+          <div className="flex justify-end p-2 border-b border-border/40">
             <Button
               variant="ghost"
               size="icon"
               onClick={toggleSidebar}
-              className="rounded-full"
+              className="h-8 w-8 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground"
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
               {collapsed ? (
-                <ChevronRight size={18} />
+                <ChevronRight size={16} />
               ) : (
-                <ChevronLeft size={18} />
+                <ChevronLeft size={16} />
               )}
             </Button>
           </div>
 
-          <div className="flex flex-col space-y-2 flex-1 p-4">
-            {navItems.map((item) => {
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={handleLinkClick}
-                >
-                  <Button
-                    variant={isActive ? "secondary" : "ghost"}
-                    className={linkClasses(isActive)}
-                    title={collapsed ? item.label : undefined}
-                  >
-                    <item.icon size={20} />
-                    {!collapsed && <span>{item.label}</span>}
-                  </Button>
-                </Link>
-              );
-            })}
+          {renderNavLinks(false)}
 
-            {userId && (
-              <Link href={`/profile/${userId}`} onClick={handleLinkClick}>
-                <Button
-                  variant={
-                    pathname === `/profile/${userId}` ? "secondary" : "ghost"
-                  }
-                  className={linkClasses(pathname === `/profile/${userId}`)}
-                  title={collapsed ? "Profile" : undefined}
-                >
-                  <User size={20} />
-                  {!collapsed && <span>Profile</span>}
-                </Button>
-              </Link>
-            )}
-
-            {isAdmin && (
-              <Link href="/admin" onClick={handleLinkClick}>
-                <Button
-                  variant={pathname === "/admin" ? "secondary" : "ghost"}
-                  className={linkClasses(pathname === "/admin")}
-                  title={collapsed ? "Admin" : undefined}
-                >
-                  <Shield size={20} />
-                  {!collapsed && <span>Admin</span>}
-                </Button>
-              </Link>
-            )}
-          </div>
-
-          <div className="p-4 border-t border-border/50">
-            <Button
-              variant="ghost"
-              className={`justify-start gap-3 w-full ${collapsed ? "justify-center" : ""}`}
-              onClick={() => setLogoutDialogOpen(true)}
-              title={collapsed ? "Logout" : undefined}
-            >
-              <LogOut size={20} />
-              {!collapsed && <span>Logout</span>}
-            </Button>
+          <div className="p-2 border-t border-border/40 mt-auto">
+            {logoutButton(false)}
           </div>
         </aside>
-
-        <AlertDialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                Are you sure you want to log out?
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                You will be redirected to the login page.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleLogout}>
-                Logout
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        {logoutDialog}
       </>
     );
   }
 
-  // Mobile view (full list, no collapse, closes on click)
+  // Mobile View
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex flex-col space-y-2 flex-1 p-4">
-        {navItems.map((item) => {
-          const isActive = pathname === item.href;
-          return (
-            <Link key={item.href} href={item.href} onClick={handleLinkClick}>
-              <Button
-                variant={isActive ? "secondary" : "ghost"}
-                className="w-full justify-start gap-3"
-              >
-                <item.icon size={20} />
-                <span>{item.label}</span>
-              </Button>
-            </Link>
-          );
-        })}
-
-        {userId && (
-          <Link href={`/profile/${userId}`} onClick={handleLinkClick}>
-            <Button
-              variant={
-                pathname === `/profile/${userId}` ? "secondary" : "ghost"
-              }
-              className="w-full justify-start gap-3"
-            >
-              <User size={20} />
-              <span>Profile</span>
-            </Button>
-          </Link>
-        )}
-
-        {isAdmin && (
-          <Link href="/admin" onClick={handleLinkClick}>
-            <Button
-              variant={pathname === "/admin" ? "secondary" : "ghost"}
-              className="w-full justify-start gap-3"
-            >
-              <Shield size={20} />
-              <span>Admin</span>
-            </Button>
-          </Link>
-        )}
-      </div>
-
+    <div className="flex flex-col h-full bg-background">
+      {renderNavLinks(true)}
       <div className="p-4 border-t border-border mt-auto">
-        <Button
-          variant="ghost"
-          className="w-full justify-start gap-3"
-          onClick={() => setLogoutDialogOpen(true)}
-        >
-          <LogOut size={20} />
-          <span>Logout</span>
-        </Button>
+        {logoutButton(true)}
       </div>
-
-      <AlertDialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Are you sure you want to log out?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              You will be redirected to the login page.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleLogout}>Logout</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {logoutDialog}
     </div>
   );
 }

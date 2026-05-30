@@ -24,7 +24,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogDescription,
 } from "@/components/ui/dialog";
 import {
@@ -48,8 +47,18 @@ const postTypes = [
   { value: "Poll", icon: FaChartBar, label: "Poll" },
 ];
 
-export function CreatePost({ onPostCreated }) {
-  const [open, setOpen] = useState(false);
+export function CreatePost({
+  onPostCreated,
+  open: externalOpen,
+  onOpenChange: externalOnOpenChange,
+}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = externalOpen !== undefined ? externalOpen : internalOpen;
+  const setOpen = (value) => {
+    if (externalOnOpenChange) externalOnOpenChange(value);
+    else setInternalOpen(value);
+  };
+
   const [postType, setPostType] = useState("General");
   const [formData, setFormData] = useState({
     content: "",
@@ -58,27 +67,19 @@ export function CreatePost({ onPostCreated }) {
     tags: [],
     deadline: "",
     urgent: false,
-    datetime: "", // combined date+time
+    datetime: "",
     location: "",
     question: "",
     options: ["", ""],
   });
   const [loading, setLoading] = useState(false);
   const [tagInput, setTagInput] = useState("");
-  const [media, setMedia] = useState(null); // { url, type }
+  const [media, setMedia] = useState(null);
 
-  const handleMediaUpload = (mediaObj) => {
-    setMedia(mediaObj);
-  };
-
-  const handleMediaRemove = () => {
-    setMedia(null);
-  };
-
-  const handleChange = (field, value) => {
+  const handleMediaUpload = (mediaObj) => setMedia(mediaObj);
+  const handleMediaRemove = () => setMedia(null);
+  const handleChange = (field, value) =>
     setFormData((prev) => ({ ...prev, [field]: value }));
-  };
-
   const addTag = () => {
     if (tagInput.trim() && !formData.tags.includes(tagInput.trim())) {
       setFormData((prev) => ({
@@ -88,28 +89,23 @@ export function CreatePost({ onPostCreated }) {
       setTagInput("");
     }
   };
-  const removeTag = (tag) => {
+  const removeTag = (tag) =>
     setFormData((prev) => ({
       ...prev,
       tags: prev.tags.filter((t) => t !== tag),
     }));
-  };
-
-  const addPollOption = () => {
+  const addPollOption = () =>
     setFormData((prev) => ({ ...prev, options: [...prev.options, ""] }));
-  };
-  const removePollOption = (idx) => {
+  const removePollOption = (idx) =>
     setFormData((prev) => ({
       ...prev,
       options: prev.options.filter((_, i) => i !== idx),
     }));
-  };
-  const updatePollOption = (idx, value) => {
+  const updatePollOption = (idx, value) =>
     setFormData((prev) => ({
       ...prev,
       options: prev.options.map((opt, i) => (i === idx ? value : opt)),
     }));
-  };
 
   const handleSubmit = async () => {
     if (postType === "General" && !formData.content.trim()) {
@@ -128,40 +124,35 @@ export function CreatePost({ onPostCreated }) {
         mediaUrl: media?.url || null,
         mediaType: media?.type || null,
       };
-      if (postType === "Study Material") {
+      if (postType === "Study Material")
         payload = {
           ...payload,
           title: formData.title,
           semester: formData.semester,
           tags: formData.tags,
         };
-      }
-      if (postType === "Announcement") {
+      if (postType === "Announcement")
         payload = {
           ...payload,
           title: formData.title,
           deadline: formData.deadline,
           urgent: formData.urgent,
         };
-      }
-      if (postType === "Event") {
+      if (postType === "Event")
         payload = {
           ...payload,
           title: formData.title,
           eventDate: formData.datetime ? new Date(formData.datetime) : null,
           location: formData.location,
         };
-      }
-      if (postType === "Question") {
+      if (postType === "Question")
         payload = { ...payload, title: formData.title, tags: formData.tags };
-      }
-      if (postType === "Poll") {
+      if (postType === "Poll")
         payload = {
           ...payload,
-          pollQuestion: formData.question, // was 'question: formData.question'
+          pollQuestion: formData.question,
           options: formData.options.filter((o) => o.trim()),
         };
-      }
       await api.createPost(payload);
       toast.success("Post created!");
       setOpen(false);
@@ -192,29 +183,46 @@ export function CreatePost({ onPostCreated }) {
     setMedia(null);
   };
 
-  const supportsMedia =
-    postType === "General" ||
-    postType === "Study Material" ||
-    postType === "Event";
+  const supportsMedia = ["General", "Study Material", "Event"].includes(
+    postType,
+  );
+
+  // Only render the trigger button when the dialog is uncontrolled (no external open)
+  const renderTrigger = externalOpen === undefined;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <motion.div
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className="cursor-pointer"
-        >
-          <div className="flex items-center gap-4 bg-card/50 backdrop-blur-xl rounded-2xl p-4 border border-border">
-            <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-              <FaPlus className="text-primary" size={20} />
+      {renderTrigger && (
+        <DialogTrigger asChild>
+          <motion.div
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.99 }}
+            className="cursor-pointer"
+          >
+            <div className="group relative overflow-hidden rounded-2xl border bg-card p-4 transition-all duration-300 hover:shadow-md hover:border-primary/20">
+              <div className="flex items-center gap-4">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 transition-all duration-300 group-hover:bg-primary/15 group-hover:scale-105">
+                  <FaPlus
+                    className="text-primary transition-transform duration-300 group-hover:rotate-90"
+                    size={18}
+                  />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-sm">Create Post</p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    Share updates, study material, events and discussions
+                  </p>
+                </div>
+                <div className="hidden sm:flex items-center gap-2">
+                  <div className="rounded-full border px-2.5 py-1 text-[10px] text-muted-foreground">
+                    Post
+                  </div>
+                </div>
+              </div>
             </div>
-            <span className="text-muted-foreground">
-              Share something with your campus...
-            </span>
-          </div>
-        </motion.div>
-      </DialogTrigger>
+          </motion.div>
+        </DialogTrigger>
+      )}
       <DialogContent className="bg-background/90 backdrop-blur-xl border-border text-foreground sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create a new post</DialogTitle>
@@ -250,7 +258,6 @@ export function CreatePost({ onPostCreated }) {
               transition={{ duration: 0.2 }}
               className="space-y-4"
             >
-              {/* Title */}
               {["Study Material", "Announcement", "Event", "Question"].includes(
                 postType,
               ) && (
@@ -264,8 +271,6 @@ export function CreatePost({ onPostCreated }) {
                   />
                 </div>
               )}
-
-              {/* Poll question */}
               {postType === "Poll" && (
                 <div className="space-y-2">
                   <Label>Question</Label>
@@ -277,8 +282,6 @@ export function CreatePost({ onPostCreated }) {
                   />
                 </div>
               )}
-
-              {/* Content */}
               <div className="space-y-2">
                 <Label>Content</Label>
                 <Textarea
@@ -295,8 +298,6 @@ export function CreatePost({ onPostCreated }) {
                   className="bg-background/20 border-border"
                 />
               </div>
-
-              {/* Study Material fields */}
               {postType === "Study Material" && (
                 <>
                   <div className="space-y-2">
@@ -326,7 +327,6 @@ export function CreatePost({ onPostCreated }) {
                       </SelectContent>
                     </Select>
                   </div>
-
                   <div className="space-y-2">
                     <Label>Tags</Label>
                     <div className="flex gap-2">
@@ -353,8 +353,7 @@ export function CreatePost({ onPostCreated }) {
                           <button
                             type="button"
                             onClick={() => removeTag(tag)}
-                            className="ml-1 rounded-full hover:bg-muted p-0.5 transition-colors"
-                            aria-label={`Remove tag ${tag}`}
+                            className="ml-1 rounded-full hover:bg-muted p-0.5"
                           >
                             <IoMdClose size={12} />
                           </button>
@@ -364,8 +363,6 @@ export function CreatePost({ onPostCreated }) {
                   </div>
                 </>
               )}
-
-              {/* Event fields – with datetime */}
               {postType === "Event" && (
                 <>
                   <div className="space-y-2">
@@ -388,8 +385,6 @@ export function CreatePost({ onPostCreated }) {
                   </div>
                 </>
               )}
-
-              {/* Announcement fields */}
               {postType === "Announcement" && (
                 <>
                   <div className="space-y-2">
@@ -410,8 +405,6 @@ export function CreatePost({ onPostCreated }) {
                   </div>
                 </>
               )}
-
-              {/* Poll options */}
               {postType === "Poll" && (
                 <div className="space-y-2">
                   <Label>Options</Label>
@@ -444,8 +437,6 @@ export function CreatePost({ onPostCreated }) {
                   </Button>
                 </div>
               )}
-
-              {/* Media upload */}
               {supportsMedia && (
                 <div className="space-y-2">
                   <Label>Media (optional)</Label>
@@ -459,7 +450,6 @@ export function CreatePost({ onPostCreated }) {
               )}
             </motion.div>
           </AnimatePresence>
-
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>
               Cancel
