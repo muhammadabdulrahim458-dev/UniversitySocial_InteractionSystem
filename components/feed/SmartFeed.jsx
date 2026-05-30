@@ -20,6 +20,18 @@ const safeText = (value) => {
 export function SmartFeed({ refreshKey }) {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [currentUserId, setCurrentUserId] = useState(null);
+
+  useEffect(() => {
+    // Get current user ID from localStorage (set after login)
+    const userId = localStorage.getItem("userId");
+    if (userId) setCurrentUserId(parseInt(userId));
+  }, []);
+
+  const handleDeletePost = (postId) => {
+    setPosts((prev) => prev.filter((p) => p.id !== postId));
+    toast.success("Post deleted");
+  };
 
   const fetchPosts = async () => {
     setLoading(true);
@@ -49,7 +61,8 @@ export function SmartFeed({ refreshKey }) {
         userSemester: post.USER_SEMESTER,
         role: post.ROLE,
         department: post.DEPT_NAME,
-        // Temporary: default isSaved to false; backend should return is_saved
+        authorId: post.AUTHOR_ID, // ✅ added
+        isFollowing: post.IS_FOLLOWING === 1, // ✅ added
         isSaved: false,
       }));
       setPosts(mapped);
@@ -115,7 +128,13 @@ export function SmartFeed({ refreshKey }) {
   };
 
   const renderCard = (post) => {
-    const props = { data: post, onLike: handleLike, onSave: handleSave };
+    const props = {
+      data: post,
+      onLike: handleLike,
+      onSave: handleSave,
+      onDelete: handleDeletePost,
+      currentUserId,
+    };
     switch (post.type) {
       case "Study Material":
         return <StudyMaterialCard key={post.id} {...props} />;

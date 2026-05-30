@@ -10,30 +10,72 @@ import {
   PostActions,
 } from "@/components/posts";
 import { Badge } from "@/components/ui/badge";
-import { ReportModal } from "../ui/ReportModal";
+import { api } from "@/app/lib/api";
+import { toast } from "sonner";
 
-export function AnnouncementCard({ data, onLike ,onSave}) {
+export function AnnouncementCard({
+  data,
+  onLike,
+  onSave,
+  onDelete,
+  currentUserId,
+}) {
   const [liked, setLiked] = useState(data.user_liked);
   const [likes, setLikes] = useState(data.likes);
   const [showComments, setShowComments] = useState(false);
   const [localCommentCount, setLocalCommentCount] = useState(data.comments);
   const [saved, setSaved] = useState(data.isSaved || false);
-  const [reportModalOpen, setReportModalOpen] = useState(false);
-  const handleReport = () => {
-    setReportModalOpen(true);
-  };
+  const [isFollowing, setIsFollowing] = useState(data.isFollowing || false);
+  const [followLoading, setFollowLoading] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
+  const handleLike = () => {
+    onLike(data.id, liked);
+    setLiked(!liked);
+    setLikes((prev) => (liked ? prev - 1 : prev + 1));
+  };
 
   const handleSave = () => {
     onSave?.(data.id, saved);
     setSaved(!saved);
   };
 
+  const handleDelete = async () => {
+    if (
+      !confirm(
+        "Are you sure you want to delete this post? This action cannot be undone.",
+      )
+    )
+      return;
+    setDeleteLoading(true);
+    try {
+      await api.deletePost(data.id);
+      toast.success("Post deleted");
+      if (onDelete) onDelete(data.id);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
 
-  const handleLike = () => {
-    onLike(data.id, liked);
-    setLiked(!liked);
-    setLikes((prev) => (liked ? prev - 1 : prev + 1));
+  const handleFollowToggle = async () => {
+    setFollowLoading(true);
+    try {
+      if (isFollowing) {
+        await api.unfollowUser(data.authorId);
+        setIsFollowing(false);
+        toast.success(`Unfollowed ${data.author}`);
+      } else {
+        await api.followUser(data.authorId);
+        setIsFollowing(true);
+        toast.success(`Following ${data.author}`);
+      }
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setFollowLoading(false);
+    }
   };
 
   const handleCommentAdded = () => {
@@ -48,13 +90,7 @@ export function AnnouncementCard({ data, onLike ,onSave}) {
   const hasDeadline = data.deadline;
 
   return (
-    <div
-      className={`rounded-3xl border shadow-sm overflow-hidden transition-all hover:shadow-md ${
-        isUrgent
-          ? "border-destructive bg-destructive/5 backdrop-blur-xl"
-          : "bg-background/60 backdrop-blur-xl"
-      }`}
-    >
+    <div className="rounded-3xl border shadow-sm overflow-hidden transition-all hover:shadow-md bg-background/60 backdrop-blur-xl">
       <PostHeader
         author={data.author}
         avatar={data.avatar}
@@ -62,22 +98,18 @@ export function AnnouncementCard({ data, onLike ,onSave}) {
         department={data.department}
         semester={data.semester}
         role={data.role}
-        onReport={handleReport}
         postId={data.id}
+        currentUserId={currentUserId}
+        authorId={data.authorId}
+        isFollowing={isFollowing}
+        onFollow={handleFollowToggle}
+        onDelete={handleDelete}
       />
 
-      {/* Announcement extra fields */}
       <div className="px-5 pb-2 space-y-2">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h3 className="text-lg font-semibold">{data.title}</h3>
-          {isUrgent && (
-            <Badge
-              variant="destructive"
-              className="shadow-[0_0_8px_hsl(var(--destructive))] animate-pulse"
-            >
-              URGENT
-            </Badge>
-          )}
+          {isUrgent && <Badge variant="destructive">URGENT</Badge>}
         </div>
         {hasDeadline && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -89,7 +121,6 @@ export function AnnouncementCard({ data, onLike ,onSave}) {
 
       <PostContent>{data.content}</PostContent>
 
-      {/* Media */}
       {imageMedia && (
         <PostImage src={imageMedia.url} alt="Announcement image" />
       )}
@@ -116,12 +147,6 @@ export function AnnouncementCard({ data, onLike ,onSave}) {
           />
         </div>
       )}
-      <ReportModal
-                    open={reportModalOpen}
-                    onOpenChange={setReportModalOpen}
-                    targetType="post"
-                    targetId={data.id}
-                  />
     </div>
   );
 }

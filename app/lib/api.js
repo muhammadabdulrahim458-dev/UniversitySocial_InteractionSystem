@@ -144,4 +144,6 @@ export const api = {
     fetchWithAuth(`/admin/users/${userId}/promote`, {
       method: "POST",
     }),
+  deletePost: (postId) =>
+    fetchWithAuth(`/posts/${postId}`, { method: "DELETE" }),
 };

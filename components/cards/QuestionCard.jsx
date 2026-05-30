@@ -8,13 +8,22 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { api } from "@/app/lib/api";
-import { ReportModal } from "../ui/ReportModal";
 
-export function QuestionCard({ data, onLike, currentUserId,onSave }) {
+export function QuestionCard({
+  data,
+  onLike,
+  onSave,
+  onDelete,
+  currentUserId,
+}) {
   const [liked, setLiked] = useState(data.user_liked);
   const [likes, setLikes] = useState(data.likes);
   const [showComments, setShowComments] = useState(false);
   const [localCommentCount, setLocalCommentCount] = useState(data.comments);
+  const [saved, setSaved] = useState(data.isSaved || false);
+  const [isFollowing, setIsFollowing] = useState(data.isFollowing || false);
+  const [followLoading, setFollowLoading] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
   const [upvoted, setUpvoted] = useState(false);
   const [downvoted, setDownvoted] = useState(false);
   const [score, setScore] = useState(data.score || 0);
@@ -22,17 +31,7 @@ export function QuestionCard({ data, onLike, currentUserId,onSave }) {
   const [showAnswerBox, setShowAnswerBox] = useState(false);
   const [answerText, setAnswerText] = useState("");
   const [submittingAnswer, setSubmittingAnswer] = useState(false);
-  const [saved, setSaved] = useState(data.isSaved || false);
-  const [reportModalOpen, setReportModalOpen] = useState(false);
-  
-  const handleReport = () => {
-     setReportModalOpen(true);
-   };
 
-  const handleSave = () => {
-    onSave?.(data.id, saved);
-    setSaved(!saved);
-  };
   const isAuthor = currentUserId === data.authorId;
 
   const handleLike = () => {
@@ -41,21 +40,61 @@ export function QuestionCard({ data, onLike, currentUserId,onSave }) {
     setLikes((prev) => (liked ? prev - 1 : prev + 1));
   };
 
+  const handleSave = () => {
+    onSave?.(data.id, saved);
+    setSaved(!saved);
+  };
+
+  const handleDelete = async () => {
+    if (
+      !confirm(
+        "Are you sure you want to delete this post? This action cannot be undone.",
+      )
+    )
+      return;
+    setDeleteLoading(true);
+    try {
+      await api.deletePost(data.id);
+      toast.success("Post deleted");
+      if (onDelete) onDelete(data.id);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  const handleFollowToggle = async () => {
+    setFollowLoading(true);
+    try {
+      if (isFollowing) {
+        await api.unfollowUser(data.authorId);
+        setIsFollowing(false);
+        toast.success(`Unfollowed ${data.author}`);
+      } else {
+        await api.followUser(data.authorId);
+        setIsFollowing(true);
+        toast.success(`Following ${data.author}`);
+      }
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setFollowLoading(false);
+    }
+  };
+
   const handleUpvote = async () => {
     const newUpvoted = !upvoted;
     let delta = 0;
-    if (newUpvoted && !downvoted) delta = 1;
-    else if (!newUpvoted && upvoted) delta = -1;
-    else if (newUpvoted && downvoted) delta = 2;
-    else if (!newUpvoted && !upvoted && downvoted) delta = 1; // edge cases
-    // Optimistic update
+    if (!upvoted && !downvoted) delta = 1;
+    else if (upvoted && !downvoted) delta = -1;
+    else if (!upvoted && downvoted) delta = 2;
     setScore(score + delta);
     setUpvoted(newUpvoted);
-    if (downvoted && newUpvoted) setDownvoted(false);
+    if (newUpvoted && downvoted) setDownvoted(false);
     try {
       await api.voteQuestion(data.id, "up");
     } catch (err) {
-      // rollback
       setScore(score);
       setUpvoted(upvoted);
       setDownvoted(downvoted);
@@ -63,35 +102,25 @@ export function QuestionCard({ data, onLike, currentUserId,onSave }) {
     }
   };
 
- const handleDownvote = async () => {
-   const newDownvoted = !downvoted;
-   let delta = 0;
-   if (!upvoted && !downvoted) {
-     // not voted → downvote
-     delta = -1;
-   } else if (!upvoted && downvoted) {
-     // remove downvote
-     delta = +1;
-   } else if (upvoted && !downvoted) {
-     // change upvote → downvote
-     delta = -2;
-   }
-   // Optimistic update
-   setScore(score + delta);
-   setDownvoted(newDownvoted);
-   if (newDownvoted && upvoted) setUpvoted(false);
-   try {
-     await api.voteQuestion(data.id, "down");
-   } catch (err) {
-     // rollback
-     setScore(score);
-     setDownvoted(downvoted);
-     setUpvoted(upvoted);
-     toast.error("Failed to vote");
-   }
- };
+  const handleDownvote = async () => {
+    const newDownvoted = !downvoted;
+    let delta = 0;
+    if (!upvoted && !downvoted) delta = -1;
+    else if (!upvoted && downvoted) delta = 1;
+    else if (upvoted && !downvoted) delta = -2;
+    setScore(score + delta);
+    setDownvoted(newDownvoted);
+    if (newDownvoted && upvoted) setUpvoted(false);
+    try {
+      await api.voteQuestion(data.id, "down");
+    } catch (err) {
+      setScore(score);
+      setDownvoted(downvoted);
+      setUpvoted(upvoted);
+      toast.error("Failed to vote");
+    }
+  };
 
-  // For handleMarkSolved
   const handleMarkSolved = async () => {
     try {
       await api.markQuestionSolved(data.id);
@@ -134,11 +163,14 @@ export function QuestionCard({ data, onLike, currentUserId,onSave }) {
         department={data.department}
         semester={data.semester}
         role={data.role}
-        onReport={handleReport}
         postId={data.id}
+        currentUserId={currentUserId}
+        authorId={data.authorId}
+        isFollowing={isFollowing}
+        onFollow={handleFollowToggle}
+        onDelete={handleDelete}
       />
 
-      {/* Question metadata: tags, answers count, solved badge */}
       <div className="px-5 pb-2 flex items-center justify-between flex-wrap gap-2">
         <div className="flex flex-wrap gap-2">
           {data.tags?.map((tag) => (
@@ -169,7 +201,6 @@ export function QuestionCard({ data, onLike, currentUserId,onSave }) {
 
       <PostContent>{data.content}</PostContent>
 
-      {/* Voting + Answer button row */}
       <div className="px-5 pb-3 flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-1">
           <Button
@@ -210,7 +241,6 @@ export function QuestionCard({ data, onLike, currentUserId,onSave }) {
         </div>
       </div>
 
-      {/* Answer input box (if toggled) */}
       {showAnswerBox && (
         <div className="px-5 pb-3">
           <Textarea
@@ -259,12 +289,6 @@ export function QuestionCard({ data, onLike, currentUserId,onSave }) {
           />
         </div>
       )}
-       <ReportModal
-              open={reportModalOpen}
-              onOpenChange={setReportModalOpen}
-              targetType="post"
-              targetId={data.id}
-            />
     </div>
   );
 }

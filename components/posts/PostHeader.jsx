@@ -12,6 +12,9 @@ import {
   Calendar,
   Flag,
   Link,
+  Trash2,
+  UserPlus,
+  UserMinus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +22,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 
@@ -29,8 +33,13 @@ export function PostHeader({
   department,
   semester,
   role,
-  onReport, // callback to open report modal
-  postId, // needed for copy link
+  postId,
+  currentUserId,
+  authorId,
+  isFollowing,
+  onReport,
+  onDelete,
+  onFollow,
 }) {
   const formatDate = (dateStr) => {
     if (!dateStr) return "Just now";
@@ -107,7 +116,12 @@ export function PostHeader({
     }
   };
 
+  const handleFollowToggle = () => {
+    onFollow(authorId, isFollowing);
+  };
+
   const roleDetails = getRoleDetails();
+  const isOwnPost = currentUserId === authorId;
 
   return (
     <div className="p-5 mb-4 border-b border-border/40 bg-card">
@@ -169,6 +183,22 @@ export function PostHeader({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
+            {/* Follow/Unfollow – only if not own post */}
+            {!isOwnPost && (
+              <DropdownMenuItem onClick={handleFollowToggle}>
+                {isFollowing ? (
+                  <>
+                    <UserMinus className="mr-2 h-4 w-4" />
+                    Unfollow {author}
+                  </>
+                ) : (
+                  <>
+                    <UserPlus className="mr-2 h-4 w-4" />
+                    Follow {author}
+                  </>
+                )}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onClick={onReport}>
               <Flag className="mr-2 h-4 w-4" />
               Report post
@@ -177,6 +207,18 @@ export function PostHeader({
               <Link className="mr-2 h-4 w-4" />
               Copy link
             </DropdownMenuItem>
+            {isOwnPost && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={onDelete}
+                  className="text-destructive focus:text-destructive"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete post
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

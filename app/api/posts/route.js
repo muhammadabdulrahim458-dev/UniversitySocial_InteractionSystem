@@ -158,6 +158,8 @@ export async function GET(req) {
              u.user_id, u.full_name, u.profile_pic_url, u.semester AS user_semester,u.role,
              d.dept_name,
              CASE WHEN l.like_id IS NOT NULL THEN 1 ELSE 0 END AS user_liked
+             ,
+(SELECT 1 FROM FOLLOWS WHERE follower_id = :userId AND followee_id = u.user_id AND status = 'ACCEPTED') AS is_following
       FROM POSTS p
       JOIN USERS u ON p.author_id = u.user_id
       LEFT JOIN DEPARTMENTS d ON u.dept_id = d.dept_id
@@ -267,6 +269,7 @@ export async function GET(req) {
         USER_VOTED_OPTION_ID: userVotedOptionId,
         DEPT_NAME: row.DEPT_NAME,
         ROLE: row.ROLE,
+        IS_FOLLOWING: row.IS_FOLLOWING === 1,
       });
     }
 
