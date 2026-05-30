@@ -48,6 +48,8 @@ import {
   Shield,
   FileText,
   EyeOff,
+  UserCog,
+  Gavel,
 } from "lucide-react";
 
 // Helper to safely convert CLOB to string
@@ -67,6 +69,12 @@ export default function AdminDashboard() {
   const [users, setUsers] = useState([]);
   const [hiddenPosts, setHiddenPosts] = useState([]);
   const [hiddenComments, setHiddenComments] = useState([]);
+  const [restrictedUsers, setRestrictedUsers] = useState({
+    banned: [],
+    suspended: [],
+    muted: [],
+  });
+  const [appeals, setAppeals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [reportFilter, setReportFilter] = useState("all");
@@ -87,6 +95,8 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     if (activeTab === "hidden") fetchHidden();
+    if (activeTab === "restricted") fetchRestrictedUsers();
+    if (activeTab === "appeals") fetchAppeals();
   }, [activeTab]);
 
   const fetchStats = async () => {
@@ -128,6 +138,20 @@ export default function AdminDashboard() {
     }
   };
 
+  const fetchRestrictedUsers = async () => {
+    const res = await fetch("/api/admin/restricted-users", {
+      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+    });
+    if (res.ok) setRestrictedUsers(await res.json());
+  };
+
+  const fetchAppeals = async () => {
+    const res = await fetch("/api/admin/appeals", {
+      headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+    });
+    if (res.ok) setAppeals(await res.json());
+  };
+
   const restoreItem = async (targetType, targetId) => {
     try {
       const res = await fetch("/api/admin/restore", {
@@ -145,6 +169,47 @@ export default function AdminDashboard() {
       fetchReports();
     } catch (err) {
       toast.error("Failed to restore");
+    }
+  };
+
+  const revertUserAction = async (userId, action) => {
+    try {
+      const res = await fetch("/api/admin/restore-user", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+        body: JSON.stringify({ userId, action }),
+      });
+      if (!res.ok) throw new Error();
+      toast.success(
+        `User ${action === "unban" ? "unbanned" : action === "unsuspend" ? "unsuspended" : "unmuted"} successfully`,
+      );
+      fetchRestrictedUsers();
+      fetchStats();
+    } catch (err) {
+      toast.error("Failed to revert action");
+    }
+  };
+
+  const resolveAppeal = async (appealId, decision) => {
+    try {
+      const res = await fetch(`/api/admin/appeals/${appealId}/resolve`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
+        },
+        body: JSON.stringify({ decision, resolutionNote: "" }),
+      });
+      if (!res.ok) throw new Error();
+      toast.success(
+        `Appeal ${decision === "APPROVE" ? "approved" : "rejected"}`,
+      );
+      fetchAppeals();
+    } catch (err) {
+      toast.error("Failed to resolve appeal");
     }
   };
 
@@ -190,6 +255,7 @@ export default function AdminDashboard() {
       fetchLogs();
       fetchStats();
       fetchHidden();
+      fetchRestrictedUsers();
     } catch (err) {
       toast.error("Failed to apply action");
     }
@@ -253,7 +319,6 @@ export default function AdminDashboard() {
 
   return (
     <div className="container mx-auto max-w-7xl space-y-8 p-6 md:p-8">
-      {/* Upper Brand Section */}
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between border-b pb-6">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Admin Workspace</h1>
@@ -264,7 +329,6 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Stats Cards Dashboard Layer */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {statsCards.map((stat) => (
           <Card
@@ -289,7 +353,6 @@ export default function AdminDashboard() {
         ))}
       </div>
 
-      {/* Main Command Workspace */}
       <Tabs
         value={activeTab}
         onValueChange={setActiveTab}
@@ -309,10 +372,16 @@ export default function AdminDashboard() {
             <TabsTrigger value="hidden" className="gap-2">
               <EyeOff className="h-4 w-4" /> Hidden Content
             </TabsTrigger>
+            <TabsTrigger value="restricted" className="gap-2">
+              <UserCog className="h-4 w-4" /> Restricted Users
+            </TabsTrigger>
+            <TabsTrigger value="appeals" className="gap-2">
+              <Gavel className="h-4 w-4" /> Appeals
+            </TabsTrigger>
           </TabsList>
         </div>
 
-        {/* Reports Navigation Module */}
+        {/* Reports Tab – unchanged */}
         <TabsContent value="reports" className="space-y-4 outline-none">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
@@ -433,7 +502,7 @@ export default function AdminDashboard() {
           </Card>
         </TabsContent>
 
-        {/* Audit Management Layer */}
+        {/* Logs Tab – unchanged */}
         <TabsContent value="logs" className="space-y-4 outline-none">
           <Card>
             <CardHeader>
@@ -503,7 +572,7 @@ export default function AdminDashboard() {
           </Card>
         </TabsContent>
 
-        {/* User Directives Interface */}
+        {/* Users Tab – unchanged */}
         <TabsContent value="users" className="space-y-4 outline-none">
           <Card>
             <CardHeader>
@@ -599,7 +668,7 @@ export default function AdminDashboard() {
           </Card>
         </TabsContent>
 
-        {/* Isolation Repository System */}
+        {/* Hidden Content Tab – unchanged */}
         <TabsContent value="hidden" className="space-y-6 outline-none">
           <Card>
             <CardHeader>
@@ -730,9 +799,238 @@ export default function AdminDashboard() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* RESTRICTED USERS TAB */}
+        <TabsContent value="restricted" className="space-y-6 outline-none">
+          <Card>
+            <CardHeader>
+              <CardTitle>Banned Users</CardTitle>
+              <CardDescription>
+                Users who have been permanently banned.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {restrictedUsers.banned?.length === 0 ? (
+                <p className="py-4 text-center text-muted-foreground">
+                  No banned users.
+                </p>
+              ) : (
+                <div className="overflow-x-auto rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/50">
+                        <TableHead>ID</TableHead>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {restrictedUsers.banned?.map((user) => (
+                        <TableRow key={user.USER_ID}>
+                          <TableCell>{user.USER_ID}</TableCell>
+                          <TableCell>{user.FULL_NAME}</TableCell>
+                          <TableCell>{user.EMAIL}</TableCell>
+                          <TableCell>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                revertUserAction(user.USER_ID, "unban")
+                              }
+                            >
+                              Unban
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Suspended Users</CardTitle>
+              <CardDescription>
+                Users with temporary suspension (is_active = 'N').
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {restrictedUsers.suspended?.length === 0 ? (
+                <p className="py-4 text-center text-muted-foreground">
+                  No suspended users.
+                </p>
+              ) : (
+                <div className="overflow-x-auto rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/50">
+                        <TableHead>ID</TableHead>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {restrictedUsers.suspended?.map((user) => (
+                        <TableRow key={user.USER_ID}>
+                          <TableCell>{user.USER_ID}</TableCell>
+                          <TableCell>{user.FULL_NAME}</TableCell>
+                          <TableCell>{user.EMAIL}</TableCell>
+                          <TableCell>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                revertUserAction(user.USER_ID, "unsuspend")
+                              }
+                            >
+                              Unsuspend
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Muted Users</CardTitle>
+              <CardDescription>
+                Users with active mutes (cannot post/comment).
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {restrictedUsers.muted?.length === 0 ? (
+                <p className="py-4 text-center text-muted-foreground">
+                  No muted users.
+                </p>
+              ) : (
+                <div className="overflow-x-auto rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/50">
+                        <TableHead>ID</TableHead>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Expires At</TableHead>
+                        <TableHead>Action</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {restrictedUsers.muted?.map((user) => (
+                        <TableRow key={user.USER_ID}>
+                          <TableCell>{user.USER_ID}</TableCell>
+                          <TableCell>{user.FULL_NAME}</TableCell>
+                          <TableCell>{user.EMAIL}</TableCell>
+                          <TableCell>
+                            {new Date(user.EXPIRES_AT).toLocaleString()}
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                revertUserAction(user.USER_ID, "unmute")
+                              }
+                            >
+                              Unmute
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* APPEALS TAB */}
+        <TabsContent value="appeals" className="space-y-4 outline-none">
+          <Card>
+            <CardHeader>
+              <CardTitle>Pending Appeals</CardTitle>
+              <CardDescription>
+                User requests to reverse moderation actions.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {appeals.length === 0 ? (
+                <p className="py-4 text-center text-muted-foreground">
+                  No pending appeals.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {appeals.map((appeal) => (
+                    <Card
+                      key={appeal.APPEAL_ID}
+                      className="border border-muted"
+                    >
+                      <CardContent className="p-4 space-y-3">
+                        <div className="flex justify-between">
+                          <div>
+                            <p className="font-semibold">{appeal.USER_NAME}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {appeal.EMAIL}
+                            </p>
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(appeal.CREATED_AT).toLocaleString()}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">
+                            Reported content:
+                          </p>
+                          <p className="text-sm border rounded p-2 bg-muted/20">
+                            {appeal.REPORTED_CONTENT || "N/A"}
+                          </p>
+                          <p className="text-sm font-medium mt-2">
+                            Report reason:
+                          </p>
+                          <p className="text-sm">{appeal.REPORT_REASON}</p>
+                          <p className="text-sm font-medium mt-2">
+                            Appeal reason:
+                          </p>
+                          <p className="text-sm">{appeal.APPEAL_TEXT}</p>
+                        </div>
+                        <div className="flex justify-end gap-2 pt-2">
+                          <Button
+                            variant="outline"
+                            onClick={() =>
+                              resolveAppeal(appeal.APPEAL_ID, "REJECT")
+                            }
+                          >
+                            Reject
+                          </Button>
+                          <Button
+                            onClick={() =>
+                              resolveAppeal(appeal.APPEAL_ID, "APPROVE")
+                            }
+                          >
+                            Approve (Revert manually)
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
       </Tabs>
 
-      {/* Moderation Command Panel Modal Overlay */}
+      {/* Action Modal – unchanged */}
       <Dialog open={!!actionModal} onOpenChange={() => setActionModal(null)}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
@@ -777,7 +1075,6 @@ export default function AdminDashboard() {
                 </SelectContent>
               </Select>
             </div>
-
             <div className="space-y-2">
               <Label htmlFor="action-reason">
                 Incident Report Auditing Reason
@@ -791,7 +1088,6 @@ export default function AdminDashboard() {
                 }
               />
             </div>
-
             {(actionModal?.action === "MUTE" ||
               actionModal?.action === "SUSPEND") && (
               <div className="space-y-2">

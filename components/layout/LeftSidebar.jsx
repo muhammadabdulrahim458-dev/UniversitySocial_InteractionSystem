@@ -2,13 +2,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
-import { Home, Search, User, LogOut,Bookmark } from "lucide-react";
+import { Home, Search, User, LogOut,Bookmark,Gavel } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const navItems = [
   { icon: Home, label: "Home", href: "/feed" },
   { icon: Search, label: "Search", href: "/search" },
   { icon: Bookmark, label: "Saved", href: "/saved" },
+  { icon: Gavel, label: "Appeals", href: "/appeal" },
   // Profile link is dynamic – we'll handle it separately
 ];
 
