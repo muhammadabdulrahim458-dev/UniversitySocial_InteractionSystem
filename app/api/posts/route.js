@@ -44,16 +44,16 @@ export async function POST(req) {
   try {
     conn = await getConnection();
 
-   const muteCheck = await conn.execute(
-     `SELECT 1 FROM MUTED_USERS WHERE muted_id = :userIdVal AND expires_at > SYSTIMESTAMP`,
-     [user.USER_ID],
-   );
-   if (muteCheck.rows && muteCheck.rows.length > 0) {
-     return NextResponse.json(
-       { error: "You are muted and cannot create posts" },
-       { status: 403 },
-     );
-   }
+    const muteCheck = await conn.execute(
+      `SELECT 1 FROM MUTED_USERS WHERE muted_id = :userIdVal AND expires_at > SYSTIMESTAMP`,
+      [user.USER_ID],
+    );
+    if (muteCheck.rows && muteCheck.rows.length > 0) {
+      return NextResponse.json(
+        { error: "You are muted and cannot create posts" },
+        { status: 403 },
+      );
+    }
     // --- END MUTE CHECK ---
 
     const result = await conn.execute(
@@ -176,9 +176,10 @@ export async function GET(req) {
           WHERE m.muter_id = :userId AND m.muted_id = u.user_id
         )
         AND (
-          EXISTS (SELECT 1 FROM FOLLOWS f WHERE f.follower_id = :userId AND f.followee_id = u.user_id AND f.status = 'ACCEPTED')
-          OR EXISTS (SELECT 1 FROM USER_PRIVACY_SETTINGS ups WHERE ups.user_id = u.user_id AND ups.profile_visibility = 'PUBLIC')
-        )
+  u.user_id = :userId
+  OR EXISTS (SELECT 1 FROM FOLLOWS f WHERE f.follower_id = :userId AND f.followee_id = u.user_id AND f.status = 'ACCEPTED')
+  OR EXISTS (SELECT 1 FROM USER_PRIVACY_SETTINGS ups WHERE ups.user_id = u.user_id AND ups.profile_visibility = 'PUBLIC')
+)
     `;
     const binds = { userId: user.USER_ID };
 

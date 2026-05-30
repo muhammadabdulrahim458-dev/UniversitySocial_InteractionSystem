@@ -47,6 +47,7 @@ export default function LoginPage() {
       if (!res.ok) throw new Error(json.error || "Login failed");
       localStorage.setItem("token", json.token);
       localStorage.setItem("userId", json.userId);
+      localStorage.setItem("userRole", json.role); // ✅ store role
       router.push("/feed");
     } catch (err) {
       setError(err.message);
@@ -57,10 +58,7 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden">
-      {/* Animated network canvas background */}
       <NetworkBackground />
-
-      {/* Centered login card with entrance animation */}
       <div className="flex min-h-screen items-center justify-center p-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}

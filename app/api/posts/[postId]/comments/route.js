@@ -67,67 +67,77 @@ export async function POST(req, { params }) {
   try {
     conn = await getConnection();
 
-    // Check if user is muted
+    // Get post author
+    const postRes = await conn.execute(
+      `SELECT author_id FROM POSTS WHERE post_id = :postIdVal AND is_deleted = 'N'`,
+      [postId],
+    );
+    if (!postRes.rows || postRes.rows.length === 0) {
+      return NextResponse.json({ error: "Post not found" }, { status: 404 });
+    }
+    const authorId = postRes.rows[0].AUTHOR_ID;
+
+    // Check comment permissions
+    const privacyRes = await conn.execute(
+      `SELECT comment_permission FROM USER_PRIVACY_SETTINGS WHERE user_id = :userIdVal`,
+      [authorId],
+    );
+    const permission = privacyRes.rows[0]?.COMMENT_PERMISSION || "EVERYONE";
+    const isFollowerRes = await conn.execute(
+      `SELECT 1 FROM FOLLOWS WHERE follower_id = :followerIdVal AND followee_id = :followeeIdVal AND status = 'ACCEPTED'`,
+      { followerIdVal: user.USER_ID, followeeIdVal: authorId },
+    );
+    const isFollower = isFollowerRes.rows && isFollowerRes.rows.length > 0;
+
+    if (user.USER_ID !== authorId) {
+      if (permission === "NOBODY") {
+        return NextResponse.json(
+          { error: "This user has disabled comments" },
+          { status: 403 },
+        );
+      }
+      if (permission === "FOLLOWERS" && !isFollower) {
+        return NextResponse.json(
+          { error: "Only followers can comment on this post" },
+          { status: 403 },
+        );
+      }
+    }
+
+    // Mute check
     const muteCheck = await conn.execute(
-      `SELECT 1 FROM MUTED_USERS WHERE muted_id = :userIdVal AND expires_at > SYSTIMESTAMP`,
+      `SELECT 1 FROM MUTED_USERS WHERE muted_id = :mutedIdVal AND expires_at > SYSTIMESTAMP`,
       [user.USER_ID],
     );
     if (muteCheck.rows && muteCheck.rows.length > 0) {
       return NextResponse.json(
-        { error: "You are muted and cannot create posts" },
+        { error: "You are muted and cannot comment" },
         { status: 403 },
       );
     }
+
+    // Insert comment
     const result = await conn.execute(
       `INSERT INTO COMMENTS (user_id, post_id, content, parent_comment_id)
-       VALUES (:userId, :postId, :content, :parentId)
-       RETURNING comment_id INTO :commentId`,
+       VALUES (:userIdVal, :postIdVal, :contentVal, :parentIdVal)
+       RETURNING comment_id INTO :commentIdVal`,
       {
-        userId: user.USER_ID,
-        postId,
-        content,
-        parentId: parentCommentId || null,
-        commentId: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
+        userIdVal: user.USER_ID,
+        postIdVal: postId,
+        contentVal: content,
+        parentIdVal: parentCommentId || null,
+        commentIdVal: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
       },
     );
-    const commentId = result.outBinds.commentId[0];
-
-    // --- Notifications ---
-    // 1. Notify post author (if not the commenter)
-    const postAuthorResult = await conn.execute(
-      `SELECT author_id FROM POSTS WHERE post_id = :postId`,
-      [postId],
-    );
-    if (postAuthorResult.rows?.length) {
-      const authorId = postAuthorResult.rows[0].AUTHOR_ID;
-      if (authorId !== user.USER_ID) {
-        await createNotification(authorId, user.USER_ID, "comment", postId);
-      }
-    }
-    // 2. If it's a reply, notify parent comment author (if different from post author and commenter)
-    if (parentCommentId) {
-      const parentAuthorResult = await conn.execute(
-        `SELECT user_id FROM COMMENTS WHERE comment_id = :parentId`,
-        [parentCommentId],
-      );
-      if (parentAuthorResult.rows?.length) {
-        const parentAuthorId = parentAuthorResult.rows[0].USER_ID;
-        if (
-          parentAuthorId !== user.USER_ID &&
-          parentAuthorId !== postAuthorResult.rows[0]?.AUTHOR_ID
-        ) {
-          await createNotification(
-            parentAuthorId,
-            user.USER_ID,
-            "comment",
-            postId,
-          );
-        }
-      }
-    }
-
+    const commentId = result.outBinds.commentIdVal[0];
     await conn.commit();
     return NextResponse.json({ success: true, commentId });
+  } catch (err) {
+    console.error(err);
+    return NextResponse.json(
+      { error: "Failed to post comment" },
+      { status: 500 },
+    );
   } finally {
     if (conn) await conn.close();
   }

@@ -44,10 +44,10 @@ WHERE u.user_id = :userIdVal AND u.is_active = 'Y'`,
 
 
 // ===================================
+// app/api/users/[userId]/route.js – PUT method (keep GET as is)
 export async function PUT(req, { params }) {
   const user = await getUserFromRequest(req);
-  if (!user)
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { userId: rawUserId } = await params;
   const targetUserId = parseInt(rawUserId, 10);
@@ -55,37 +55,35 @@ export async function PUT(req, { params }) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const { full_name, bio, profile_pic_url, semester, dept_id } = await req.json();
+  const { full_name, bio, profile_pic_url } = await req.json();
 
   let conn;
   try {
     conn = await getConnection();
-    await conn.execute(
-      `UPDATE USERS SET full_name = COALESCE(:nameVal, full_name),
-                     bio = COALESCE(:bioVal, bio),
-                     profile_pic_url = COALESCE(:picVal, profile_pic_url),
-                     semester = COALESCE(:semVal, semester),
-                     dept_id = COALESCE(:deptVal, dept_id),
-                     updated_at = CURRENT_TIMESTAMP
-   WHERE user_id = :uidVal`,
-      {
-        nameVal: full_name || null,
-        bioVal: bio || null,
-        picVal: profile_pic_url || null,
-        semVal: semester || null,
-        deptVal: dept_id || null,
-        uidVal: targetUserId,
-      },
-    );
-    
+    const updates = [];
+    const binds = { uidVal: targetUserId };
+    if (full_name !== undefined) {
+      updates.push("full_name = :nameVal");
+      binds.nameVal = full_name;
+    }
+    if (bio !== undefined) {
+      updates.push("bio = :bioVal");
+      binds.bioVal = bio;
+    }
+    if (profile_pic_url !== undefined) {
+      updates.push("profile_pic_url = :picVal");
+      binds.picVal = profile_pic_url;
+    }
+    if (updates.length === 0) {
+      return NextResponse.json({ error: "No fields to update" }, { status: 400 });
+    }
+    const sql = `UPDATE USERS SET ${updates.join(", ")}, updated_at = SYSTIMESTAMP WHERE user_id = :uidVal`;
+    await conn.execute(sql, binds);
     await conn.commit();
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error(err);
-    return NextResponse.json(
-      { error: "Failed to update profile" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
   } finally {
     if (conn) await conn.close();
   }

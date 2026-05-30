@@ -15,12 +15,17 @@ import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -28,8 +33,6 @@ import { LeftSidebar } from "./LeftSidebar";
 import { api } from "@/app/lib/api";
 import { toast } from "sonner";
 import { NotificationPopover } from "../notifications/NotificationPopover";
-
-
 
 export function TopNavbar() {
   const { theme, setTheme } = useTheme();
@@ -198,7 +201,12 @@ export function TopNavbar() {
                 side="left"
                 className="w-72 bg-background/90 backdrop-blur-xl border-r border-border"
               >
-                <LeftSidebar onClose={() => setMobileMenuOpen(false)} />
+                <SheetHeader>
+                  <SheetTitle>Menu</SheetTitle>
+                </SheetHeader>
+                <div className="mt-4">
+                  <LeftSidebar onClose={() => setMobileMenuOpen(false)} />
+                </div>
               </SheetContent>
             </Sheet>
           </div>

@@ -48,7 +48,7 @@ export async function POST(req) {
     await conn.commit();
 
     const token = generateToken(user.USER_ID);
-    return NextResponse.json({ token, userId: user.USER_ID });
+    return NextResponse.json({ token, userId: user.USER_ID, role: user.ROLE });
   } catch (err) {
     console.error(err);
     return NextResponse.json(
