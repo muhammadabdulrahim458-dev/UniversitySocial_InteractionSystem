@@ -79,7 +79,22 @@ export async function POST(req) {
           },
         );
       } else if (action === "MUTE") {
-        // Optional: implement mute logic
+        if (!expiryDays || expiryDays <= 0) {
+          return NextResponse.json(
+            { error: "Valid duration (days) required for mute" },
+            { status: 400 },
+          );
+        }
+        await conn.execute(
+          `INSERT INTO MUTED_USERS (muted_id, muted_by, reason, expires_at)
+     VALUES (:uid, :adminId, :reason, SYSTIMESTAMP + INTERVAL :days DAY)`,
+          {
+            uid: finalTargetId,
+            adminId: admin.USER_ID,
+            reason: reason || null,
+            days: expiryDays,
+          },
+        );
       } else if (action === "SUSPEND") {
         await conn.execute(
           `UPDATE USERS SET is_active = 'N' WHERE user_id = :userIdVal`,

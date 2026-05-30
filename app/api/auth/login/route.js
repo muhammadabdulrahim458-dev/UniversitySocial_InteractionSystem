@@ -9,7 +9,7 @@ export async function POST(req) {
   try {
     conn = await getConnection();
     const result = await conn.execute(
-      `SELECT user_id, password_hash, is_active FROM USERS WHERE email = :email`,
+      `SELECT user_id, password_hash, is_active, role FROM USERS WHERE email = :email`,
       [email],
     );
 
@@ -21,11 +21,13 @@ export async function POST(req) {
     }
     const user = result.rows[0];
 
-    // Allow login in development even if inactive (or always check)
-    const isDev = process.env.NODE_ENV === "development";
-    if (!isDev && user.IS_ACTIVE !== "Y") {
+    // Reject banned or inactive (suspended) accounts
+    if (user.IS_ACTIVE !== "Y" || user.ROLE === "banned") {
       return NextResponse.json(
-        { error: "Account not verified or deactivated" },
+        {
+          error:
+            "Your account has been deactivated or banned. Contact support.",
+        },
         { status: 401 },
       );
     }

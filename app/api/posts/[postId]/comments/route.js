@@ -66,6 +66,18 @@ export async function POST(req, { params }) {
   let conn;
   try {
     conn = await getConnection();
+
+    // Check if user is muted
+    const muteCheck = await conn.execute(
+      `SELECT 1 FROM MUTED_USERS WHERE muted_id = :userIdVal AND expires_at > SYSTIMESTAMP`,
+      [user.USER_ID],
+    );
+    if (muteCheck.rows && muteCheck.rows.length > 0) {
+      return NextResponse.json(
+        { error: "You are muted and cannot create posts" },
+        { status: 403 },
+      );
+    }
     const result = await conn.execute(
       `INSERT INTO COMMENTS (user_id, post_id, content, parent_comment_id)
        VALUES (:userId, :postId, :content, :parentId)
