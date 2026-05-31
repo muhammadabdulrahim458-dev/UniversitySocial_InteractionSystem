@@ -1,5 +1,5 @@
 "use client";
-
+// Add useRouter import at the top
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   MoreHorizontal,
@@ -25,6 +25,8 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+
 
 export function PostHeader({
   author = "Anonymous",
@@ -41,6 +43,8 @@ export function PostHeader({
   onDelete,
   onFollow,
 }) {
+
+  const router = useRouter(); 
   const formatDate = (dateStr) => {
     if (!dateStr) return "Just now";
     const date = new Date(dateStr);
@@ -126,7 +130,10 @@ export function PostHeader({
   return (
     <div className="p-5 mb-4 border-b border-border/40 bg-card">
       <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-4 min-w-0">
+        <div
+          onClick={() => router.push(`/profile/${authorId}`)}
+          className="flex items-center gap-4 min-w-0 cursor-pointer"
+        >
           <Avatar className="w-12 h-12 ring-2 ring-border/40 shrink-0 shadow-sm">
             <AvatarImage src={avatar} alt={author} />
             <AvatarFallback className="bg-primary/10 text-primary text-sm font-semibold">
