@@ -42,6 +42,82 @@ const navItems = [
   { icon: Settings, label: "Settings", href: "/settings" },
 ];
 
+// ✅ Proper components outside the parent — stable references, no remount issues
+function NavLink({ icon: Icon, label, href, isActive, collapsed, onClick }) {
+  const button = (
+    <Button
+      variant={isActive ? "secondary" : "ghost"}
+      className={`
+        flex items-center gap-3 font-medium transition-all duration-200 w-full
+        ${isActive ? "bg-secondary font-semibold text-secondary-foreground" : "text-muted-foreground hover:text-foreground"}
+        ${collapsed ? "justify-center px-0 h-10 w-10 mx-auto" : "justify-start px-3 h-10"}
+      `}
+      asChild
+    >
+      <Link href={href} onClick={onClick}>
+        <Icon
+          size={20}
+          className={`flex-shrink-0 ${isActive ? "text-primary" : ""}`}
+        />
+        {!collapsed && <span>{label}</span>}
+      </Link>
+    </Button>
+  );
+
+  if (collapsed) {
+    return (
+      <TooltipProvider delayDuration={0}>
+        <Tooltip>
+          <TooltipTrigger asChild>{button}</TooltipTrigger>
+          <TooltipContent side="right" className="font-medium">
+            {label}
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    );
+  }
+  return button;
+}
+
+function ActionButton({
+  icon: Icon,
+  label,
+  onClick,
+  isActive = false,
+  isDestructive = false,
+  collapsed,
+}) {
+  const button = (
+    <Button
+      variant={isActive ? "secondary" : "ghost"}
+      className={`
+        flex items-center gap-3 font-medium transition-all duration-200 w-full
+        ${isActive ? "bg-secondary font-semibold text-secondary-foreground" : "text-muted-foreground hover:text-foreground"}
+        ${isDestructive ? "hover:bg-destructive/10 hover:text-destructive" : ""}
+        ${collapsed ? "justify-center px-0 h-10 w-10 mx-auto" : "justify-start px-3 h-10"}
+      `}
+      onClick={onClick}
+    >
+      <Icon size={20} className="flex-shrink-0" />
+      {!collapsed && <span>{label}</span>}
+    </Button>
+  );
+
+  if (collapsed) {
+    return (
+      <TooltipProvider delayDuration={0}>
+        <Tooltip>
+          <TooltipTrigger asChild>{button}</TooltipTrigger>
+          <TooltipContent side="right" className="font-medium">
+            {label}
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    );
+  }
+  return button;
+}
+
 export function LeftSidebar({ onClose, onCreateClick }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -59,7 +135,7 @@ export function LeftSidebar({ onClose, onCreateClick }) {
       fetch("/api/auth/me", {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       })
-        .then((res) => res.json())
+        .then((r) => r.json())
         .then((data) => {
           if (data.role === "admin") {
             setIsAdmin(true);
@@ -77,115 +153,15 @@ export function LeftSidebar({ onClose, onCreateClick }) {
     router.push("/login");
   };
 
-  const toggleSidebar = () => setCollapsed(!collapsed);
-  const handleLinkClick = () => onClose && onClose();
+  const handleLinkClick = () => onClose?.();
 
-  // Helper to build consistent buttons
-  const renderButton = (
-    Icon,
-    label,
-    onClick,
-    isActive = false,
-    isMobile = false,
-  ) => {
-    const showLabel = isMobile || !collapsed;
-    const buttonContent = (
-      <Button
-        variant={isActive ? "secondary" : "ghost"}
-        className={`
-          flex items-center gap-3 font-medium transition-all duration-200
-          ${
-            isActive
-              ? "bg-secondary font-semibold text-secondary-foreground"
-              : "text-muted-foreground hover:text-foreground"
-          }
-          ${
-            showLabel
-              ? "justify-start px-3 h-10 w-full"
-              : "justify-center p-0 h-10 w-10 mx-auto"
-          }
-        `}
-        onClick={onClick}
-      >
-        <Icon
-          size={20}
-          className={`flex-shrink-0 ${isActive ? "text-primary" : ""}`}
-        />
-        {showLabel && <span>{label}</span>}
-      </Button>
-    );
-
-    if (!showLabel) {
-      return (
-        <TooltipProvider key={label} delayDuration={0}>
-          <Tooltip side="right">
-            <TooltipTrigger asChild>{buttonContent}</TooltipTrigger>
-            <TooltipContent side="right" className="font-medium">
-              {label}
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      );
-    }
-    return buttonContent;
-  };
-
-  const renderNavLinks = (isMobile = false) => {
-    const allItems = [...navItems];
-
-    if (userId) {
-      allItems.push({
-        icon: User,
-        label: "Profile",
-        href: `/profile/${userId}`,
-      });
-    }
-    if (isAdmin) {
-      allItems.push({ icon: Shield, label: "Admin", href: "/admin" });
-    }
-
-    return (
-      <nav className="flex flex-col space-y-1 px-2 py-3 flex-1">
-        {/* Create button - always visible */}
-        <div
-          onClick={() => {
-            if (onCreateClick) onCreateClick();
-            handleLinkClick();
-          }}
-        >
-          {renderButton(Plus, "Create", () => {}, false, isMobile)}
-        </div>
-
-        {/* Divider */}
-        <div className="h-px bg-border/40 my-2" />
-
-        {allItems.map((item) => {
-          const isActive = pathname === item.href;
-          return (
-            <Link key={item.href} href={item.href} onClick={handleLinkClick}>
-              {renderButton(
-                item.icon,
-                item.label,
-                () => {},
-                isActive,
-                isMobile,
-              )}
-            </Link>
-          );
-        })}
-      </nav>
-    );
-  };
-
-  const logoutButton = (isMobile = false) => {
-    return renderButton(
-      LogOut,
-      "Logout",
-      () => setLogoutDialogOpen(true),
-      false,
-      isMobile,
-    );
-  };
+  const allNavItems = [
+    ...navItems,
+    ...(userId
+      ? [{ icon: User, label: "Profile", href: `/profile/${userId}` }]
+      : []),
+    ...(isAdmin ? [{ icon: Shield, label: "Admin", href: "/admin" }] : []),
+  ];
 
   const logoutDialog = (
     <AlertDialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
@@ -210,7 +186,7 @@ export function LeftSidebar({ onClose, onCreateClick }) {
     </AlertDialog>
   );
 
-  // Desktop View
+  // ── Desktop ───────────────────────────────────────────────────────────────
   if (!onClose) {
     return (
       <>
@@ -219,11 +195,12 @@ export function LeftSidebar({ onClose, onCreateClick }) {
             collapsed ? "w-16" : "w-64"
           }`}
         >
+          {/* Collapse toggle */}
           <div className="flex justify-end p-2 border-b border-border/40">
             <Button
               variant="ghost"
               size="icon"
-              onClick={toggleSidebar}
+              onClick={() => setCollapsed((c) => !c)}
               className="h-8 w-8 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground"
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
@@ -235,10 +212,37 @@ export function LeftSidebar({ onClose, onCreateClick }) {
             </Button>
           </div>
 
-          {renderNavLinks(false)}
+          {/* Nav */}
+          <nav className="flex flex-col space-y-1 px-2 py-3 flex-1">
+            <ActionButton
+              icon={Plus}
+              label="Create"
+              onClick={onCreateClick}
+              collapsed={collapsed}
+            />
+            <div className="h-px bg-border/40 my-2" />
+            {allNavItems.map((item) => (
+              <NavLink
+                key={item.href}
+                icon={item.icon}
+                label={item.label}
+                href={item.href}
+                isActive={pathname === item.href}
+                collapsed={collapsed}
+                onClick={handleLinkClick}
+              />
+            ))}
+          </nav>
 
+          {/* Logout */}
           <div className="p-2 border-t border-border/40 mt-auto">
-            {logoutButton(false)}
+            <ActionButton
+              icon={LogOut}
+              label="Logout"
+              onClick={() => setLogoutDialogOpen(true)}
+              isDestructive
+              collapsed={collapsed}
+            />
           </div>
         </aside>
         {logoutDialog}
@@ -246,12 +250,40 @@ export function LeftSidebar({ onClose, onCreateClick }) {
     );
   }
 
-  // Mobile View
+  // ── Mobile (inside Sheet) ─────────────────────────────────────────────────
   return (
     <div className="flex flex-col h-full bg-background">
-      {renderNavLinks(true)}
+      <nav className="flex flex-col space-y-1 px-2 py-3 flex-1">
+        <ActionButton
+          icon={Plus}
+          label="Create"
+          onClick={() => {
+            onCreateClick?.();
+            handleLinkClick();
+          }}
+          collapsed={false}
+        />
+        <div className="h-px bg-border/40 my-2" />
+        {allNavItems.map((item) => (
+          <NavLink
+            key={item.href}
+            icon={item.icon}
+            label={item.label}
+            href={item.href}
+            isActive={pathname === item.href}
+            collapsed={false}
+            onClick={handleLinkClick}
+          />
+        ))}
+      </nav>
       <div className="p-4 border-t border-border mt-auto">
-        {logoutButton(true)}
+        <ActionButton
+          icon={LogOut}
+          label="Logout"
+          onClick={() => setLogoutDialogOpen(true)}
+          isDestructive
+          collapsed={false}
+        />
       </div>
       {logoutDialog}
     </div>

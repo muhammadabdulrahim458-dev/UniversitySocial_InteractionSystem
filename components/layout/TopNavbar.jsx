@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Sun, Moon, Menu, Search, User, Settings, LogOut } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -34,6 +35,11 @@ export function TopNavbar() {
   const [currentUser, setCurrentUser] = useState(null);
   const [mounted, setMounted] = useState(false);
 
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+
   // Avoid dark mode flickering on initial render
   useEffect(() => {
     setMounted(true);
@@ -50,6 +56,12 @@ export function TopNavbar() {
     };
     fetchUser();
   }, []);
+
+  const logoSrc = mounted
+    ? theme === "dark"
+      ? "/unishpere_dark_mode.svg"
+      : "/unishpere_light_mode.svg"
+    : "/unishpere_light_mode.svg";
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -81,13 +93,17 @@ export function TopNavbar() {
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
       <div className="flex items-center justify-between px-4 h-16 max-w-7xl mx-auto gap-4">
         {/* Logo Left Section */}
-        <div className="flex items-center gap-3 shrink-0">
-          <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center shadow-sm">
-            <span className="text-primary-foreground font-bold text-sm">U</span>
-          </div>
-          <span className="font-bold text-lg tracking-tight hidden sm:inline-block bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text">
-            UniSphere
-          </span>
+        {/* Clip the oversized logo to navbar bounds */}
+        <div className="h-16 overflow-hidden flex items-center">
+          <Image
+            src={logoSrc}
+            alt="UniSphere Logo"
+            width={200}
+            height={64}
+            priority
+            className="w-auto object-contain dark:pt-4 pt-9" // 👈 adjusts padding based on theme
+            style={{ height: "240px" }} // keep height fixed if needed
+          />
         </div>
 
         {/* Desktop Centralized Search Input */}
