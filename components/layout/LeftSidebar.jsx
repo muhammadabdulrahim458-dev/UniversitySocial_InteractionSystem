@@ -14,7 +14,7 @@ import {
   Shield,
   ChevronLeft,
   ChevronRight,
-  Plus, // <-- add Plus icon
+  Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,7 +43,6 @@ const navItems = [
 ];
 
 export function LeftSidebar({ onClose, onCreateClick }) {
-  // accept onCreateClick
   const pathname = usePathname();
   const router = useRouter();
   const [userId, setUserId] = useState(null);
@@ -81,7 +80,56 @@ export function LeftSidebar({ onClose, onCreateClick }) {
   const toggleSidebar = () => setCollapsed(!collapsed);
   const handleLinkClick = () => onClose && onClose();
 
-  // Render nav links including the new "Create" button
+  // Helper to build consistent buttons
+  const renderButton = (
+    Icon,
+    label,
+    onClick,
+    isActive = false,
+    isMobile = false,
+  ) => {
+    const showLabel = isMobile || !collapsed;
+    const buttonContent = (
+      <Button
+        variant={isActive ? "secondary" : "ghost"}
+        className={`
+          flex items-center gap-3 font-medium transition-all duration-200
+          ${
+            isActive
+              ? "bg-secondary font-semibold text-secondary-foreground"
+              : "text-muted-foreground hover:text-foreground"
+          }
+          ${
+            showLabel
+              ? "justify-start px-3 h-10 w-full"
+              : "justify-center p-0 h-10 w-10 mx-auto"
+          }
+        `}
+        onClick={onClick}
+      >
+        <Icon
+          size={20}
+          className={`flex-shrink-0 ${isActive ? "text-primary" : ""}`}
+        />
+        {showLabel && <span>{label}</span>}
+      </Button>
+    );
+
+    if (!showLabel) {
+      return (
+        <TooltipProvider key={label} delayDuration={0}>
+          <Tooltip side="right">
+            <TooltipTrigger asChild>{buttonContent}</TooltipTrigger>
+            <TooltipContent side="right" className="font-medium">
+              {label}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      );
+    }
+    return buttonContent;
+  };
+
   const renderNavLinks = (isMobile = false) => {
     const allItems = [...navItems];
 
@@ -97,95 +145,45 @@ export function LeftSidebar({ onClose, onCreateClick }) {
     }
 
     return (
-      <TooltipProvider delayDuration={0} skipDelayDuration={0}>
-        <nav className="flex flex-col space-y-1 px-2 py-3 flex-1">
-          {/* Create button - always visible */}
-          <Button
-            variant="ghost"
-            className={`w-full justify-start gap-4 font-medium transition-all duration-200 text-muted-foreground hover:text-foreground ${
-              !(isMobile || !collapsed)
-                ? "justify-center px-0 h-10 w-10 mx-auto"
-                : "px-3"
-            }`}
-            onClick={() => {
-              if (onCreateClick) onCreateClick();
-              handleLinkClick(); // close sidebar on mobile
-            }}
-          >
-            <Plus size={20} className="text-primary" />
-            {(isMobile || !collapsed) && <span>Create</span>}
-          </Button>
+      <nav className="flex flex-col space-y-1 px-2 py-3 flex-1">
+        {/* Create button - always visible */}
+        <div
+          onClick={() => {
+            if (onCreateClick) onCreateClick();
+            handleLinkClick();
+          }}
+        >
+          {renderButton(Plus, "Create", () => {}, false, isMobile)}
+        </div>
 
-          {/* Divider */}
-          <div className="h-px bg-border/40 my-2" />
+        {/* Divider */}
+        <div className="h-px bg-border/40 my-2" />
 
-          {allItems.map((item) => {
-            const isActive = pathname === item.href;
-            const showLabel = isMobile || !collapsed;
-
-            const linkButton = (
-              <Button
-                variant={isActive ? "secondary" : "ghost"}
-                className={`w-full justify-start gap-4 font-medium transition-all duration-200 ${
-                  isActive
-                    ? "bg-secondary font-semibold text-secondary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                } ${!showLabel ? "justify-center px-0 h-10 w-10 mx-auto" : "px-3"}`}
-              >
-                <item.icon
-                  size={20}
-                  className={isActive ? "text-primary" : ""}
-                />
-                {showLabel && <span>{item.label}</span>}
-              </Button>
-            );
-
-            return (
-              <Link key={item.href} href={item.href} onClick={handleLinkClick}>
-                {!showLabel ? (
-                  <Tooltip side="right">
-                    <TooltipTrigger asChild>{linkButton}</TooltipTrigger>
-                    <TooltipContent side="right" className="font-medium">
-                      {item.label}
-                    </TooltipContent>
-                  </Tooltip>
-                ) : (
-                  linkButton
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-      </TooltipProvider>
+        {allItems.map((item) => {
+          const isActive = pathname === item.href;
+          return (
+            <Link key={item.href} href={item.href} onClick={handleLinkClick}>
+              {renderButton(
+                item.icon,
+                item.label,
+                () => {},
+                isActive,
+                isMobile,
+              )}
+            </Link>
+          );
+        })}
+      </nav>
     );
   };
 
   const logoutButton = (isMobile = false) => {
-    const showLabel = isMobile || !collapsed;
-    const btn = (
-      <Button
-        variant="ghost"
-        className={`w-full justify-start gap-4 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors duration-200 ${
-          !showLabel ? "justify-center px-0 h-10 w-10 mx-auto" : "px-3"
-        }`}
-        onClick={() => setLogoutDialogOpen(true)}
-      >
-        <LogOut size={20} />
-        {showLabel && <span>Logout</span>}
-      </Button>
-    );
-
-    return !showLabel ? (
-      <TooltipProvider>
-        <Tooltip side="right">
-          <TooltipTrigger asChild>{btn}</TooltipTrigger>
-          <TooltipContent side="right" className="font-medium">
-            Logout
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    ) : (
-      btn
+    return renderButton(
+      LogOut,
+      "Logout",
+      () => setLogoutDialogOpen(true),
+      false,
+      isMobile,
     );
   };
 
