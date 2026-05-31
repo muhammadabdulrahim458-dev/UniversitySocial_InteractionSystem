@@ -38,11 +38,11 @@ export default function FeedPage() {
     );
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="your-feed-container min-h-screen bg-background">
       <TopNavbar />
       <div className="flex pt-16">
         <LeftSidebar onCreateClick={() => setCreateModalOpen(true)} />
-        <main className="flex-1 max-w-sm sm:max-w-3xl mx-auto px-4 py-6 space-y-6">
+        <main className=" flex-1 max-w-sm sm:max-w-3xl mx-auto px-4 py-6 space-y-6 ">
           {/* No inline CreatePost – just the tabs and feed */}
           <div className="sticky top-16 z-10 bg-background/95 backdrop-blur-sm pb-2 -mt-2 pt-2 mx-auto">
             <FeedTabs value={activeTab} onValueChange={setActiveTab} />

@@ -195,20 +195,45 @@ html.lenis body {
 }
 
 
-::-webkit-scrollbar {
+
+/* Hide scrollbars globally */
+* {
+  scrollbar-width: none;
+  /* Firefox */
+}
+
+*::-webkit-scrollbar {
+  display: none;
+  /* Chrome, Safari */
+}
+
+/* Show only inside dialog scroll area */
+.dialog-scroll-area {
+  scrollbar-width: thin;
+  /* Firefox */
+  scrollbar-color: hsl(var(--border)) transparent;
+}
+
+.dialog-scroll-area::-webkit-scrollbar {
+  display: block;
   width: 6px;
 }
 
-::-webkit-scrollbar-track {
+.dialog-scroll-area::-webkit-scrollbar-track {
   background: transparent;
 }
 
-::-webkit-scrollbar-thumb {
+.dialog-scroll-area::-webkit-scrollbar-thumb {
   background: hsl(var(--border));
   border-radius: 9999px;
 }
 
-::-webkit-scrollbar-thumb:hover {
+.dialog-scroll-area::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--foreground) / 0.4);
 }
 
+
+/* Lock all custom scroll containers when dialog is open */
+body[data-scroll-locked] .your-feed-container {
+  overflow: hidden !important;
+}

@@ -6,7 +6,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { FeaturesSection } from "@/components/sections/FeaturesSection";
 import { Footer } from "@/components/layout/Footer";
-import { AmbientBackground } from "@/components/ui/AmbientBackground";
+import DarkVeil from "@/components/backgrounds/DarkVeil";
 
 export default function LandingPage() {
   const [mounted, setMounted] = useState(false);
@@ -18,8 +18,11 @@ export default function LandingPage() {
   if (!mounted) return null;
 
   return (
-    <main className="relative min-h-screen overflow-x-hidden bg-background text-foreground">
-      <AmbientBackground />
+    <main className="relative min-h-screen overflow-x-hidden text-foreground">
+      <div className="fixed inset-0 -z-10 h-screen w-screen">
+        <DarkVeil speed={1.8} noiseIntensity={0.09} warpAmount={1} hueShift={336} />
+      </div>
+
       <Navbar />
       <HeroSection />
       <FeaturesSection />

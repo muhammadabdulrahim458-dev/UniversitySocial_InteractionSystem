@@ -25,6 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Select,
@@ -186,12 +187,10 @@ export function CreatePost({
   const supportsMedia = ["General", "Study Material", "Event"].includes(
     postType,
   );
-
-  // Only render the trigger button when the dialog is uncontrolled (no external open)
   const renderTrigger = externalOpen === undefined;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={setOpen} modal>
       {renderTrigger && (
         <DialogTrigger asChild>
           <motion.div
@@ -223,240 +222,276 @@ export function CreatePost({
           </motion.div>
         </DialogTrigger>
       )}
-      <DialogContent className="bg-background/90 backdrop-blur-xl border-border text-foreground sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Create a new post</DialogTitle>
-          <DialogDescription>
-            Share updates, study material, events, and discussions.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-6">
-          {/* Type Selection */}
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-            {postTypes.map((type) => (
-              <button
-                key={type.value}
-                onClick={() => setPostType(type.value)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition-all ${
-                  postType === type.value
-                    ? "bg-primary/10 border-primary/30 text-primary"
-                    : "bg-background/20 border-border text-muted-foreground hover:bg-muted/20"
-                }`}
-              >
-                <type.icon size={16} />
-                <span className="text-sm">{type.label}</span>
-              </button>
-            ))}
+
+      {/* KEY FIX: overflow-hidden on DialogContent, overflow-y-auto on inner div */}
+      <DialogContent
+        className="flex flex-col p-0 sm:max-w-2xl bg-background/90 backdrop-blur-xl border-border text-foreground overflow-hidden"
+        style={{ maxHeight: "90vh", height: "90vh" }}
+      >
+        {/* Scrollable inner container */}
+        <div className="flex flex-col flex-1 overflow-hidden">
+          {/* Sticky header */}
+          <div className="px-6 pt-6 pb-2 shrink-0">
+            <DialogHeader>
+              <DialogTitle>Create a new post</DialogTitle>
+              <DialogDescription>
+                Share updates, study material, events, and discussions.
+              </DialogDescription>
+            </DialogHeader>
           </div>
 
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={postType}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-4"
-            >
-              {["Study Material", "Announcement", "Event", "Question"].includes(
-                postType,
-              ) && (
-                <div className="space-y-2">
-                  <Label>Title</Label>
-                  <Input
-                    placeholder="Enter a descriptive title"
-                    value={formData.title}
-                    onChange={(e) => handleChange("title", e.target.value)}
-                    className="bg-background/20 border-border"
-                  />
-                </div>
-              )}
-              {postType === "Poll" && (
-                <div className="space-y-2">
-                  <Label>Question</Label>
-                  <Input
-                    placeholder="What do you want to ask?"
-                    value={formData.question}
-                    onChange={(e) => handleChange("question", e.target.value)}
-                    className="bg-background/20 border-border"
-                  />
-                </div>
-              )}
-              <div className="space-y-2">
-                <Label>Content</Label>
-                <Textarea
-                  placeholder={
-                    postType === "General"
-                      ? "What's on your mind?"
-                      : postType === "Study Material"
-                        ? "Describe your study material..."
-                        : "Write your post..."
-                  }
-                  rows={4}
-                  value={formData.content}
-                  onChange={(e) => handleChange("content", e.target.value)}
-                  className="bg-background/20 border-border"
-                />
+          {/* Scrollable body */}
+          <div className="overflow-y-auto flex-1 px-6 pb-2  dialog-scroll-area">
+            <div className="space-y-6 mt-4">
+              {/* Type Selection */}
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                {postTypes.map((type) => (
+                  <button
+                    key={type.value}
+                    onClick={() => setPostType(type.value)}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition-all ${
+                      postType === type.value
+                        ? "bg-primary/10 border-primary/30 text-primary"
+                        : "bg-background/20 border-border text-muted-foreground hover:bg-muted/20"
+                    }`}
+                  >
+                    <type.icon size={16} />
+                    <span className="text-sm">{type.label}</span>
+                  </button>
+                ))}
               </div>
-              {postType === "Study Material" && (
-                <>
-                  <div className="space-y-2">
-                    <Label>Semester</Label>
-                    <Select
-                      value={formData.semester}
-                      onValueChange={(v) => handleChange("semester", v)}
-                    >
-                      <SelectTrigger className="bg-background/20 border-border">
-                        <SelectValue placeholder="Select semester" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {[
-                          "1st",
-                          "2nd",
-                          "3rd",
-                          "4th",
-                          "5th",
-                          "6th",
-                          "7th",
-                          "8th",
-                        ].map((s) => (
-                          <SelectItem key={s} value={s}>
-                            {s}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Tags</Label>
-                    <div className="flex gap-2">
+
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={postType}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.2 }}
+                  className="space-y-4"
+                >
+                  {[
+                    "Study Material",
+                    "Announcement",
+                    "Event",
+                    "Question",
+                  ].includes(postType) && (
+                    <div className="space-y-2">
+                      <Label>Title</Label>
                       <Input
-                        placeholder="e.g., SQL, Normalization"
-                        value={tagInput}
-                        onChange={(e) => setTagInput(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && addTag()}
-                        className="bg-background/20 border-border flex-1"
+                        placeholder="Enter a descriptive title"
+                        value={formData.title}
+                        onChange={(e) => handleChange("title", e.target.value)}
+                        className="bg-background/20 border-border"
                       />
-                      <Button type="button" variant="outline" onClick={addTag}>
-                        Add
+                    </div>
+                  )}
+                  {postType === "Poll" && (
+                    <div className="space-y-2">
+                      <Label>Question</Label>
+                      <Input
+                        placeholder="What do you want to ask?"
+                        value={formData.question}
+                        onChange={(e) =>
+                          handleChange("question", e.target.value)
+                        }
+                        className="bg-background/20 border-border"
+                      />
+                    </div>
+                  )}
+                  <div className="space-y-2">
+                    <Label>Content</Label>
+                    <Textarea
+                      placeholder={
+                        postType === "General"
+                          ? "What's on your mind?"
+                          : postType === "Study Material"
+                            ? "Describe your study material..."
+                            : "Write your post..."
+                      }
+                      rows={4}
+                      value={formData.content}
+                      onChange={(e) => handleChange("content", e.target.value)}
+                      className="bg-background/20 border-border"
+                    />
+                  </div>
+                  {postType === "Study Material" && (
+                    <>
+                      <div className="space-y-2">
+                        <Label>Semester</Label>
+                        <Select
+                          value={formData.semester}
+                          onValueChange={(v) => handleChange("semester", v)}
+                        >
+                          <SelectTrigger className="bg-background/20 border-border">
+                            <SelectValue placeholder="Select semester" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {[
+                              "1st",
+                              "2nd",
+                              "3rd",
+                              "4th",
+                              "5th",
+                              "6th",
+                              "7th",
+                              "8th",
+                            ].map((s) => (
+                              <SelectItem key={s} value={s}>
+                                {s}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Tags</Label>
+                        <div className="flex gap-2">
+                          <Input
+                            placeholder="e.g., SQL, Normalization"
+                            value={tagInput}
+                            onChange={(e) => setTagInput(e.target.value)}
+                            onKeyDown={(e) => e.key === "Enter" && addTag()}
+                            className="bg-background/20 border-border flex-1"
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={addTag}
+                          >
+                            Add
+                          </Button>
+                        </div>
+                        <div className="flex flex-wrap gap-2 mt-2">
+                          {formData.tags.map((tag) => (
+                            <Badge
+                              key={tag}
+                              variant="secondary"
+                              className="gap-1 pr-1"
+                            >
+                              <FaTag size={10} />
+                              {tag}
+                              <button
+                                type="button"
+                                onClick={() => removeTag(tag)}
+                                className="ml-1 rounded-full hover:bg-muted p-0.5"
+                              >
+                                <IoMdClose size={12} />
+                              </button>
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                  {postType === "Event" && (
+                    <>
+                      <div className="space-y-2">
+                        <Label>Date & Time</Label>
+                        <Input
+                          type="datetime-local"
+                          value={formData.datetime}
+                          onChange={(e) =>
+                            handleChange("datetime", e.target.value)
+                          }
+                          className="bg-background/20 border-border"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Location</Label>
+                        <Input
+                          placeholder="Venue, online link..."
+                          value={formData.location}
+                          onChange={(e) =>
+                            handleChange("location", e.target.value)
+                          }
+                          className="bg-background/20 border-border"
+                        />
+                      </div>
+                    </>
+                  )}
+                  {postType === "Announcement" && (
+                    <>
+                      <div className="space-y-2">
+                        <Label>Deadline (optional)</Label>
+                        <Input
+                          type="date"
+                          value={formData.deadline}
+                          onChange={(e) =>
+                            handleChange("deadline", e.target.value)
+                          }
+                          className="bg-background/20 border-border"
+                        />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          checked={formData.urgent}
+                          onCheckedChange={(v) => handleChange("urgent", v)}
+                        />
+                        <Label>Mark as urgent</Label>
+                      </div>
+                    </>
+                  )}
+                  {postType === "Poll" && (
+                    <div className="space-y-2">
+                      <Label>Options</Label>
+                      {formData.options.map((opt, idx) => (
+                        <div key={idx} className="flex gap-2 mb-2">
+                          <Input
+                            placeholder={`Option ${idx + 1}`}
+                            value={opt}
+                            onChange={(e) =>
+                              updatePollOption(idx, e.target.value)
+                            }
+                            className="bg-background/20 border-border flex-1"
+                          />
+                          {formData.options.length > 2 && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => removePollOption(idx)}
+                            >
+                              <FaTimes size={14} />
+                            </Button>
+                          )}
+                        </div>
+                      ))}
+                      <Button
+                        variant="outline"
+                        type="button"
+                        onClick={addPollOption}
+                        className="w-full"
+                      >
+                        + Add option
                       </Button>
                     </div>
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {formData.tags.map((tag) => (
-                        <Badge
-                          key={tag}
-                          variant="secondary"
-                          className="gap-1 pr-1"
-                        >
-                          <FaTag size={10} />
-                          {tag}
-                          <button
-                            type="button"
-                            onClick={() => removeTag(tag)}
-                            className="ml-1 rounded-full hover:bg-muted p-0.5"
-                          >
-                            <IoMdClose size={12} />
-                          </button>
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              )}
-              {postType === "Event" && (
-                <>
-                  <div className="space-y-2">
-                    <Label>Date & Time</Label>
-                    <Input
-                      type="datetime-local"
-                      value={formData.datetime}
-                      onChange={(e) => handleChange("datetime", e.target.value)}
-                      className="bg-background/20 border-border"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Location</Label>
-                    <Input
-                      placeholder="Venue, online link..."
-                      value={formData.location}
-                      onChange={(e) => handleChange("location", e.target.value)}
-                      className="bg-background/20 border-border"
-                    />
-                  </div>
-                </>
-              )}
-              {postType === "Announcement" && (
-                <>
-                  <div className="space-y-2">
-                    <Label>Deadline (optional)</Label>
-                    <Input
-                      type="date"
-                      value={formData.deadline}
-                      onChange={(e) => handleChange("deadline", e.target.value)}
-                      className="bg-background/20 border-border"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Switch
-                      checked={formData.urgent}
-                      onCheckedChange={(v) => handleChange("urgent", v)}
-                    />
-                    <Label>Mark as urgent</Label>
-                  </div>
-                </>
-              )}
-              {postType === "Poll" && (
-                <div className="space-y-2">
-                  <Label>Options</Label>
-                  {formData.options.map((opt, idx) => (
-                    <div key={idx} className="flex gap-2 mb-2">
-                      <Input
-                        placeholder={`Option ${idx + 1}`}
-                        value={opt}
-                        onChange={(e) => updatePollOption(idx, e.target.value)}
-                        className="bg-background/20 border-border flex-1"
+                  )}
+                  {supportsMedia && (
+                    <div className="space-y-2">
+                      <Label>Media (optional)</Label>
+                      <MediaUploader
+                        value={media?.url}
+                        onUpload={handleMediaUpload}
+                        onRemove={handleMediaRemove}
+                        disabled={loading}
                       />
-                      {formData.options.length > 2 && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => removePollOption(idx)}
-                        >
-                          <FaTimes size={14} />
-                        </Button>
-                      )}
                     </div>
-                  ))}
-                  <Button
-                    variant="outline"
-                    type="button"
-                    onClick={addPollOption}
-                    className="w-full"
-                  >
-                    + Add option
-                  </Button>
-                </div>
-              )}
-              {supportsMedia && (
-                <div className="space-y-2">
-                  <Label>Media (optional)</Label>
-                  <MediaUploader
-                    value={media?.url}
-                    onUpload={handleMediaUpload}
-                    onRemove={handleMediaRemove}
-                    disabled={loading}
-                  />
-                </div>
-              )}
-            </motion.div>
-          </AnimatePresence>
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleSubmit} disabled={loading}>
-              {loading ? "Posting..." : "Post"}
-            </Button>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
+
+          {/* Sticky footer with action buttons */}
+          <div className="px-6 py-4 shrink-0 border-t border-border bg-background/80 backdrop-blur-sm">
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleSubmit} disabled={loading}>
+                {loading ? "Posting..." : "Post"}
+              </Button>
+            </div>
           </div>
         </div>
       </DialogContent>

@@ -25,7 +25,7 @@ export function Navbar() {
   return (
     <header className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
       <div className="w-full max-w-7xl">
-        <div className="flex h-16 items-center justify-between rounded-2xl border border-border/50 bg-background/70 px-8 backdrop-blur-xl shadow-lg shadow-black/5">
+        <div className="flex h-16 items-center justify-between rounded-2xl border border-border/50 bg-background/10 px-8 backdrop-blur-3xl shadow-lg shadow-black/5">
           {/* Logo - fixed height, auto width */}
           <Link href="/" className="flex shrink-0 items-center">
             <Image
@@ -54,7 +54,7 @@ export function Navbar() {
 
           {/* Actions (unchanged) */}
           <div className="flex items-center gap-2">
-            <Button
+            {/* <Button
               variant="ghost"
               size="icon"
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
@@ -67,7 +67,7 @@ export function Navbar() {
                 ) : (
                   <Moon className="h-4 w-4" />
                 ))}
-            </Button>
+            </Button> */}
 
             <Button
               variant="ghost"
