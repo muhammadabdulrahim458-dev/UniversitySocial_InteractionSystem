@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Calendar, MapPin, Users, Clock } from "lucide-react";
 import { CommentSection } from "@/components/comments/CommentSection";
+import { ReportModal } from "../ui/ReportModal";
 import {
   PostHeader,
   PostContent,
@@ -25,12 +26,22 @@ export function EventCard({ data, onLike, onSave, onDelete, currentUserId }) {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [rsvpStatus, setRsvpStatus] = useState(null);
   const [attendees, setAttendees] = useState(data.attendees || 0);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+
+  
+
+
 
   const handleLike = () => {
     onLike(data.id, liked);
     setLiked(!liked);
     setLikes((prev) => (liked ? prev - 1 : prev + 1));
   };
+
+  const handleReport = () => {
+    setReportModalOpen(true);
+  };
+
 
   const handleSave = () => {
     onSave?.(data.id, saved);
@@ -112,6 +123,7 @@ export function EventCard({ data, onLike, onSave, onDelete, currentUserId }) {
         department={data.department}
         semester={data.semester}
         role={data.role}
+        onReport={handleReport}
         postId={data.id}
         currentUserId={currentUserId}
         authorId={data.authorId}
@@ -189,6 +201,12 @@ export function EventCard({ data, onLike, onSave, onDelete, currentUserId }) {
           />
         </div>
       )}
+      <ReportModal
+        open={reportModalOpen}
+        onOpenChange={setReportModalOpen}
+        targetType="post"
+        targetId={data.id}
+      />
     </div>
   );
 }

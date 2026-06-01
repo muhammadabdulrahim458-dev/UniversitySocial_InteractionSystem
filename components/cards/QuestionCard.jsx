@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { api } from "@/app/lib/api";
+import { ReportModal } from "../ui/ReportModal";
 
 export function QuestionCard({
   data,
@@ -27,6 +28,7 @@ export function QuestionCard({
   const [upvoted, setUpvoted] = useState(false);
   const [downvoted, setDownvoted] = useState(false);
   const [score, setScore] = useState(data.score || 0);
+   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [solved, setSolved] = useState(data.solved || false);
   const [showAnswerBox, setShowAnswerBox] = useState(false);
   const [answerText, setAnswerText] = useState("");
@@ -38,6 +40,11 @@ export function QuestionCard({
     onLike(data.id, liked);
     setLiked(!liked);
     setLikes((prev) => (liked ? prev - 1 : prev + 1));
+  };
+
+
+  const handleReport = () => {
+    setReportModalOpen(true);
   };
 
   const handleSave = () => {
@@ -158,17 +165,18 @@ export function QuestionCard({
     <div className="rounded-3xl border bg-background/60 backdrop-blur-xl shadow-sm overflow-hidden transition-all hover:shadow-md">
       <PostHeader
         author={data.author}
-        avatar={data.avatar}
-        timestamp={data.timestamp}
-        department={data.department}
-        semester={data.semester}
-        role={data.role}
-        postId={data.id}
-        currentUserId={currentUserId}
-        authorId={data.authorId}
-        isFollowing={isFollowing}
-        onFollow={handleFollowToggle}
-        onDelete={handleDelete}
+          avatar={data.avatar}
+          timestamp={data.timestamp}
+          department={data.department}
+          semester={data.semester}
+          role={data.role}
+          onReport={handleReport}
+          postId={data.id}
+          currentUserId={currentUserId}
+          authorId={data.authorId}
+          isFollowing={isFollowing}
+          onFollow={handleFollowToggle}
+          onDelete={handleDelete}
       />
 
       <div className="px-5 pb-2 flex items-center justify-between flex-wrap gap-2">
@@ -289,6 +297,12 @@ export function QuestionCard({
           />
         </div>
       )}
+      <ReportModal
+        open={reportModalOpen}
+        onOpenChange={setReportModalOpen}
+        targetType="post"
+        targetId={data.id}
+      />
     </div>
   );
 }

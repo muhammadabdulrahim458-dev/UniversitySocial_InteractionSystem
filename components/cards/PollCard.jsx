@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { api } from "@/app/lib/api";
+import { ReportModal } from "../ui/ReportModal";
 
 export function PollCard({ data, onLike, onSave, onDelete, currentUserId }) {
   const [liked, setLiked] = useState(data.user_liked);
@@ -23,6 +24,8 @@ export function PollCard({ data, onLike, onSave, onDelete, currentUserId }) {
   );
   const [options, setOptions] = useState(data.pollOptions || []);
   const [submitting, setSubmitting] = useState(false);
+
+    const [reportModalOpen, setReportModalOpen] = useState(false);
 
   const totalVotes = options.reduce((sum, opt) => sum + opt.votes, 0);
 
@@ -55,6 +58,11 @@ export function PollCard({ data, onLike, onSave, onDelete, currentUserId }) {
       setDeleteLoading(false);
     }
   };
+
+  const handleReport = () => {
+    setReportModalOpen(true);
+  };
+
 
   const handleFollowToggle = async () => {
     setFollowLoading(true);
@@ -114,6 +122,7 @@ export function PollCard({ data, onLike, onSave, onDelete, currentUserId }) {
         department={data.department}
         semester={data.semester}
         role={data.role}
+        onReport={handleReport}
         postId={data.id}
         currentUserId={currentUserId}
         authorId={data.authorId}
@@ -190,6 +199,13 @@ export function PollCard({ data, onLike, onSave, onDelete, currentUserId }) {
           />
         </div>
       )}
+
+      <ReportModal
+        open={reportModalOpen}
+        onOpenChange={setReportModalOpen}
+        targetType="post"
+        targetId={data.id}
+      />
     </div>
   );
 }

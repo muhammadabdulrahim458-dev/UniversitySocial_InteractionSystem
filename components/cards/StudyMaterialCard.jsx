@@ -10,6 +10,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { api } from "@/app/lib/api";
 import { toast } from "sonner";
+import { ReportModal } from "../ui/ReportModal";
 
 export function StudyMaterialCard({
   data,
@@ -26,11 +27,16 @@ export function StudyMaterialCard({
   const [isFollowing, setIsFollowing] = useState(data.isFollowing || false);
   const [followLoading, setFollowLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
 
   const handleLike = () => {
     onLike(data.id, liked);
     setLiked(!liked);
     setLikes((prev) => (liked ? prev - 1 : prev + 1));
+  };
+
+  const handleReport = () => {
+    setReportModalOpen(true);
   };
 
   const handleSave = () => {
@@ -91,6 +97,7 @@ export function StudyMaterialCard({
         department={data.department}
         semester={data.semester}
         role={data.role}
+        onReport={handleReport}
         postId={data.id}
         currentUserId={currentUserId}
         authorId={data.authorId}
@@ -135,6 +142,12 @@ export function StudyMaterialCard({
           />
         </div>
       )}
+      <ReportModal
+              open={reportModalOpen}
+              onOpenChange={setReportModalOpen}
+              targetType="post"
+              targetId={data.id}
+            />
     </div>
   );
 }
