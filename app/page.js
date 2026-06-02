@@ -20,7 +20,7 @@ export default function LandingPage() {
   return (
     <main className="relative min-h-screen overflow-x-hidden text-foreground">
       <div className="fixed inset-0 -z-10 h-screen w-screen">
-        <DarkVeil speed={1.8} noiseIntensity={0.09} warpAmount={1} hueShift={336} />
+        <DarkVeil speed={1.8} noiseIntensity={0.07} warpAmount={1} hueShift={336} />
       </div>
 
       <Navbar />

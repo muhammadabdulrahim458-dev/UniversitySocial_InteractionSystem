@@ -4,30 +4,35 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowRight, Users, MessageSquare, Layers } from "lucide-react";
+import CountUp from "../CountUp";
 
 const fadeUp = (delay = 0) => ({
-  initial: { opacity: 0, y: 20 },
+  initial: { opacity: 0, y: 16 },
   animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1], delay },
+  transition: { duration: 0.6, ease: [0.215, 0.61, 0.355, 1], delay },
 });
 
 const stats = [
-  { icon: Users, value: "5K+", label: "Students" },
-  { icon: Layers, value: "120+", label: "Communities" },
-  { icon: MessageSquare, value: "10K+", label: "Discussions" },
+  { icon: Users, numericValue: 5, suffix: "K+", label: "Students" },
+  { icon: Layers, numericValue: 120, suffix: "+", label: "Communities" },
+  { icon: MessageSquare, numericValue: 10, suffix: "K+", label: "Discussions" },
 ];
 
 export function HeroSection() {
   return (
     <section className="relative min-h-screen flex items-center">
-      <div className="absolute inset-0 z-10 bg-background/20 pointer-events-none" />
+      {/* 
+          A subtle radial mask that keeps the center transparent for DarkVeil 
+          but gently softens the layout edges for text legibility.
+      */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(10,5,18,0.1)_100%)] pointer-events-none" />
 
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-5 sm:px-8 py-24 lg:py-0">
+      <div className="relative z-20 mx-auto w-full max-w-6xl px-5 sm:px-8 py-24">
         <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-          {/* ── Left Content ── (unchanged) */}
+          {/* ── Left Content Panel ── */}
           <div className="flex flex-col">
             <motion.div {...fadeUp(0)}>
-              <span className="mb-8 inline-flex items-center gap-2 rounded-full border border-border/40 bg-background/10 backdrop-blur-sm px-3 mt-4 py-1.5 text-xs font-medium text-muted-foreground">
+              <span className="mb-8 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-black/40 backdrop-blur-md px-3 py-1.5 text-xs font-medium text-primary-foreground">
                 <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
                 Built for Modern Universities
               </span>
@@ -35,13 +40,11 @@ export function HeroSection() {
 
             <motion.h1
               {...fadeUp(0.08)}
-              className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem] lg:leading-[1.12]"
+              className="text-4xl font-bold tracking-tight text-white drop-shadow-sm sm:text-5xl lg:text-[3.25rem] lg:leading-[1.12]"
             >
               Your Entire University,{" "}
-              <span className="relative">
-                <span className="bg-gradient-to-r from-primary via-primary/90 to-primary/60 bg-clip-text text-transparent">
-                  Connected.
-                </span>
+              <span className="relative inline-block bg-gradient-to-r from-primary via-primary/90 to-purple-400 bg-clip-text text-transparent">
+                Connected.
                 <motion.span
                   initial={{ scaleX: 0 }}
                   animate={{ scaleX: 1 }}
@@ -57,7 +60,7 @@ export function HeroSection() {
 
             <motion.p
               {...fadeUp(0.15)}
-              className="mt-5 max-w-md text-[0.9375rem] leading-relaxed text-muted-foreground"
+              className="mt-5 max-w-md text-[0.9375rem] leading-relaxed text-zinc-200 font-medium drop-shadow-md"
             >
               Connect with classmates, join communities, discover events, share
               resources, and stay updated across campus — all from one platform.
@@ -77,91 +80,101 @@ export function HeroSection() {
 
               <Link
                 href="/login"
-                className="inline-flex items-center rounded-lg border border-border/50 bg-background/10 backdrop-blur-sm px-5 py-2.5 text-sm font-medium text-foreground transition-all hover:bg-background/20 active:scale-[0.98]"
+                className="inline-flex items-center rounded-lg border border-white/10 bg-white/5 backdrop-blur-md px-5 py-2.5 text-sm font-medium text-white transition-all hover:bg-white/10 active:scale-[0.98]"
               >
                 Sign In
               </Link>
             </motion.div>
 
+            {/* Stats section with glassmorphism + countup animations */}
             <motion.div
               {...fadeUp(0.3)}
-              className="mt-10 flex flex-wrap gap-6 border-t border-border/20 pt-8"
+              className="mt-10 flex flex-wrap gap-6 border-t border-white/10 pt-8"
             >
-              {stats.map(({ icon: Icon, value, label }) => (
+              {stats.map(({ icon: Icon, numericValue, suffix, label }) => (
                 <div key={label} className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/20 text-white backdrop-blur-sm border border-white/5">
                     <Icon className="h-3.5 w-3.5" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-foreground leading-none">
-                      {value}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {label}
-                    </p>
+                    <div className="text-sm font-bold text-white leading-none flex items-center">
+                      <CountUp
+                        from={0}
+                        to={numericValue}
+                        separator=","
+                        direction="up"
+                        duration={1.5}
+                        className="text-white font-bold"
+                        delay={0.1}
+                      />
+                      <span>{suffix}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-zinc-400">{label}</p>
                   </div>
                 </div>
               ))}
             </motion.div>
           </div>
 
-          {/* ── Right Side – Image with animations & enhanced glow ── */}
+          {/* ── Right Side: Enhanced Mockup Image ── */}
           <motion.div
             initial={{ opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
+            animate={{ opacity: 0.98, x: 0 }}
             transition={{
-              duration: 0.65,
-              ease: [0.22, 1, 0.36, 1],
-              delay: 0.1,
+              duration: 0.75,
+              ease: [0.16, 1, 0.3, 1],
+              delay: 0.15,
             }}
-            className="relative flex items-center justify-center lg:justify-end"
+            className="relative flex items-center justify-center lg:justify-end lg:pl-4"
           >
-            {/* Enhanced animated glow behind image */}
-            <motion.div
-              className="absolute inset-0 -z-10 rounded-3xl bg-primary/40 blur-[80px] scale-100"
-              animate={{
-                scale: [0.9, 1.05, 0.9],
-                opacity: [0.6, 0.9, 0.6],
-              }}
-              transition={{
-                duration: 4,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-            />
+            {/* 1. INTENSE AMBIENT GLOW */}
+            <div className="absolute inset-0 -z-10 rounded-full bg-gradient-to-tr from-purple-600/20 via-indigo-500/10 to-transparent blur-[120px] mix-blend-screen pointer-events-none" />
 
-            {/* Image container with hover animation */}
+            {/* Interactive Wrapper with CSS perspective mapping */}
             <motion.div
-              className="relative w-full max-w-lg"
-              whileHover={{ y: -6, scale: 1.01 }}
-              transition={{ type: "spring", stiffness: 300, damping: 20 }}
+              className="relative w-full max-w-2xl group perspective-1000"
+              whileHover={{
+                y: -6,
+                rotateX: 2,
+                rotateY: -2,
+                scale: 1.01,
+              }}
+              transition={{ type: "spring", stiffness: 260, damping: 25 }}
             >
-              {/* Image frame */}
-              <div className="rounded-2xl border border-border/40 bg-transparent shadow-2xl shadow-black/20 overflow-hidden">
-                {/* Browser chrome bar */}
-                <div className="flex items-center gap-1.5 border-b border-border/30 bg-background/10 backdrop-blur-sm px-4 py-2.5">
-                  <span className="h-2 w-2 rounded-full bg-red-500" />
-                  <span className="h-2 w-2 rounded-full bg-yellow-400" />
-                  <span className="h-2 w-2 rounded-full bg-green-500" />
-                  <span className="ml-3 h-4 flex-1 max-w-[140px] rounded-sm bg-foreground/10 dark:bg-foreground/20" />
+              {/* 2. LAYERED SPECULAR BORDER FRAME */}
+              <div className="relative rounded-2xl border border-white/[0.08] bg-zinc-950/20 backdrop-blur-md overflow-hidden shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)] transition-all duration-300 group-hover:border-purple-500/20 group-hover:shadow-purple-950/20">
+                {/* 3. REDESIGNED BROWSER HEADER BAR */}
+                <div className="flex items-center justify-between border-b border-white/[0.06] bg-zinc-900/30 px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full bg-white/10 group-hover:bg-red-500 transition-colors duration-300" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-white/10 group-hover:bg-yellow-200 transition-colors duration-300" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-white/10 group-hover:bg-green-500 transition-colors duration-300" />
+                  </div>
+                  {/* Mock Minimalist Browser URL field */}
+                  <div className="h-4 w-36 rounded bg-white/[0.04] text-[10px] text-zinc-600 flex items-center justify-center tracking-wider font-mono">
+                    unisphere.edu
+                  </div>
+                  <div className="w-10" />
                 </div>
 
-                {/* Image */}
-                <div className="relative w-full aspect-[16/10]">
+                {/* 4. SCREENSHOT CANVAS ELEMENT */}
+                <div className="relative w-full aspect-[16/10] bg-zinc-950 ">
                   <Image
-                    src="/dashboard_image1.png"
-                    alt="UniSphere Dashboard Preview"
+                    src="/dashboard_image4.jpeg"
+                    alt="UniSphere Dashboard View"
                     fill
-                    className="object-cover transition-transform duration-700 group-hover:scale-105"
-                    sizes="(max-width: 768px) 100vw, 50vw"
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 45vw"
                     priority
+                    className="object-cover opacity-100 group-hover:opacity-100 transition-all duration-500 selection:bg-transparent brightness-110 contrast-110"
                   />
+                  {/* Subtle glass shimmer reflection overlay across the actual dashboard layout */}
+                  <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.01] to-white/[0.04] pointer-events-none" />
                 </div>
               </div>
 
-              {/* Corner accents (keep as is) */}
-              <div className="pointer-events-none absolute -bottom-3 -right-3 h-24 w-24 rounded-br-2xl border-b-2 border-r-2 border-primary/20" />
-              <div className="pointer-events-none absolute -top-3 -left-3 h-16 w-16 rounded-tl-2xl border-t-2 border-l-2 border-primary/15" />
+              {/* 5. PRECISION CORNER ACCENTS */}
+              <div className="pointer-events-none absolute -bottom-3 -right-3 h-24 w-24 rounded-br-2xl border-b border-r border-purple-500/10 group-hover:border-purple-500/30 transition-all duration-300" />
+              <div className="pointer-events-none absolute -top-3 -left-3 h-16 w-16 rounded-tl-2xl border-t border-l border-purple-500/5 group-hover:border-purple-500/20 transition-all duration-300" />
             </motion.div>
           </motion.div>
         </div>
@@ -169,3 +182,5 @@ export function HeroSection() {
     </section>
   );
 }
+
+
