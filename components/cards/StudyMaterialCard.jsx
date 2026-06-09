@@ -86,6 +86,8 @@ export function StudyMaterialCard({
     setLocalCommentCount((prev) => prev + 1);
   };
 
+  // Extract images and PDF from media array
+  const imageMedia = data.media?.filter((m) => m.type === "image") || [];
   const pdfMedia = data.media?.find((m) => m.type === "pdf");
 
   return (
@@ -120,6 +122,22 @@ export function StudyMaterialCard({
 
       <PostContent>{data.content}</PostContent>
 
+      {/* Render image gallery */}
+      {imageMedia.length > 0 && (
+        <div className="px-5 pb-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {imageMedia.map((img, idx) => (
+            <img
+              key={idx}
+              src={img.url}
+              alt={img.name || "Study material image"}
+              className="rounded-xl w-full object-cover max-h-96 cursor-pointer hover:opacity-90 transition"
+              onClick={() => window.open(img.url, "_blank")}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Render PDF viewer */}
       {pdfMedia && <PostPdf url={pdfMedia.url} name={pdfMedia.name} />}
 
       <PostActions
@@ -143,11 +161,11 @@ export function StudyMaterialCard({
         </div>
       )}
       <ReportModal
-              open={reportModalOpen}
-              onOpenChange={setReportModalOpen}
-              targetType="post"
-              targetId={data.id}
-            />
+        open={reportModalOpen}
+        onOpenChange={setReportModalOpen}
+        targetType="post"
+        targetId={data.id}
+      />
     </div>
   );
 }

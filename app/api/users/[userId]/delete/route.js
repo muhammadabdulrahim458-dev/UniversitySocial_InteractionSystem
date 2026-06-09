@@ -17,11 +17,10 @@ export async function POST(req, { params }) {
   try {
     conn = await getConnection();
     await conn.execute(
-      `UPDATE USERS SET is_active = 'N', role = 'deleted', updated_at = SYSTIMESTAMP WHERE user_id = :uidVal`,
-      { uidVal: user.USER_ID },
+      `UPDATE USERS SET is_active = 'N', updated_at = SYSTIMESTAMP WHERE user_id = :uidVal`,
+      { uidVal: targetUserId }, // use targetUserId for clarity
     );
     await conn.commit();
-    // Optionally, clear token on frontend
     return NextResponse.json({ success: true });
   } finally {
     if (conn) await conn.close();

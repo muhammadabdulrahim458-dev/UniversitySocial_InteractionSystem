@@ -11,7 +11,7 @@ const nextConfig = {
       },
     ],
   },
-  allowedDevOrigins: ["192.168.0.103"],
+  allowedDevOrigins: ["10.87.221.240"],
 };
 
 export default nextConfig;

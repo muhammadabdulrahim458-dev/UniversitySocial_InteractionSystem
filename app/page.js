@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/Navbar";
 import { HeroSection } from "@/components/sections/HeroSection";
-import { FeaturesSection } from "@/components/sections/FeaturesSection";
+import { Globe3DDemo } from "@/components/sections/FeaturesSection";
 import { Footer } from "@/components/layout/Footer";
 import DarkVeil from "@/components/backgrounds/DarkVeil";
 
@@ -25,7 +25,7 @@ export default function LandingPage() {
 
       <Navbar />
       <HeroSection />
-      <FeaturesSection />
+      <Globe3DDemo/>
       <Footer />
     </main>
   );

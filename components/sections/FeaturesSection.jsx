@@ -1,69 +1,108 @@
-// components/sections/FeaturesSection.tsx
 "use client";
+import { Globe3D } from "@/components/ui/3d-globe";
 
-import { useInView } from "framer-motion";
-import { useRef } from "react";
-import { FeatureCard } from "@/components/ui/FeatureCard";
-
-const features = [
+const sampleMarkers = [
   {
-    title: "Academic Posts",
-    description: "Share notes, resources, announcements, and discussions.",
-    icon: "📚",
+    lat: 40.7128,
+    lng: -74.006,
+    src: "https://assets.aceternity.com/avatars/1.webp",
+    label: "New York",
   },
   {
-    title: "Communities",
-    description: "Join clubs, societies, departments, and student groups.",
-    icon: "🌐",
+    lat: 51.5074,
+    lng: -0.1278,
+    src: "https://assets.aceternity.com/avatars/2.webp",
+    label: "London",
   },
   {
-    title: "Smart Feed",
-    description: "Discover relevant posts from your university network.",
-    icon: "✨",
+    lat: 35.6762,
+    lng: 139.6503,
+    src: "https://assets.aceternity.com/avatars/3.webp",
+    label: "Tokyo",
   },
   {
-    title: "Messaging",
-    description: "Collaborate privately with classmates and teams.",
-    icon: "💬",
+    lat: -33.8688,
+    lng: 151.2093,
+    src: "https://assets.aceternity.com/avatars/4.webp",
+    label: "Sydney",
   },
   {
-    title: "Events",
-    description: "Stay updated with workshops, hackathons, and seminars.",
-    icon: "📅",
+    lat: 48.8566,
+    lng: 2.3522,
+    src: "https://assets.aceternity.com/avatars/5.webp",
+    label: "Paris",
   },
   {
-    title: "Safe Platform",
-    description: "University-focused moderation and protected communities.",
-    icon: "🛡️",
+    lat: 28.6139,
+    lng: 77.209,
+    src: "https://assets.aceternity.com/avatars/6.webp",
+    label: "New Delhi",
+  },
+  {
+    lat: 55.7558,
+    lng: 37.6173,
+    src: "https://assets.aceternity.com/avatars/7.webp",
+    label: "Moscow",
+  },
+  {
+    lat: -22.9068,
+    lng: -43.1729,
+    src: "https://assets.aceternity.com/avatars/8.webp",
+    label: "Rio de Janeiro",
+  },
+  {
+    lat: 31.2304,
+    lng: 121.4737,
+    src: "https://assets.aceternity.com/avatars/9.webp",
+    label: "Shanghai",
+  },
+  {
+    lat: 25.2048,
+    lng: 55.2708,
+    src: "https://assets.aceternity.com/avatars/10.webp",
+    label: "Dubai",
+  },
+  {
+    lat: -34.6037,
+    lng: -58.3816,
+    src: "https://assets.aceternity.com/avatars/11.webp",
+    label: "Buenos Aires",
+  },
+  {
+    lat: 1.3521,
+    lng: 103.8198,
+    src: "https://assets.aceternity.com/avatars/12.webp",
+    label: "Singapore",
+  },
+  {
+    lat: 37.5665,
+    lng: 126.978,
+    src: "https://assets.aceternity.com/avatars/13.webp",
+    label: "Seoul",
   },
 ];
 
-export function FeaturesSection() {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, amount: 0.2 });
-
+export function Globe3DDemo() {
   return (
-    <section ref={ref} className="mx-auto max-w-7xl px-6 py-20">
-      <div className="mb-14 text-center">
-        <h2 className="text-4xl font-bold tracking-tight">
-          Everything Students Need
-        </h2>
-        <p className="mt-4 text-muted-foreground">
-          Built for communication, collaboration, and academic engagement.
-        </p>
-      </div>
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {features.map((feature, idx) => (
-          <FeatureCard
-            key={idx}
-            title={feature.title}
-            description={feature.description}
-            icon={feature.icon}
-            index={idx}
-            isInView={isInView}
-          />
-        ))}
-      </div>
-    </section>
+    <Globe3D
+      markers={sampleMarkers}
+      config={{
+        atmosphereColor: "#4da6ff",
+        atmosphereIntensity: 20,
+        bumpScale: 5,
+        autoRotateSpeed: 0.3,
+      }}
+      onMarkerClick={(marker) => {
+        console.log("Clicked marker:", marker.label);
+      }}
+      onMarkerHover={(marker) => {
+        if (marker) {
+          console.log("Hovering:", marker.label);
+        }
+      }}
+    />
   );
 }
+
+
+
